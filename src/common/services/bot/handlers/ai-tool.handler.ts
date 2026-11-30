@@ -3791,6 +3791,10 @@ async function runGeneration(
                             failover.toolId,
                             session,
                         );
+                        await deps.aiService.archiveStandaloneGeneration(
+                            failover.toolId,
+                            failover.result,
+                        );
                         await sendGenerationResult(
                             ctx,
                             failover.result,
@@ -3910,6 +3914,11 @@ async function runGeneration(
         if (!generationResult) {
             throw new Error('Generation result is missing');
         }
+
+        await deps.aiService.archiveStandaloneGeneration(
+            actualToolId,
+            generationResult,
+        );
 
         if (!tokensAlreadySettled) {
             const finalBalanceCheck =

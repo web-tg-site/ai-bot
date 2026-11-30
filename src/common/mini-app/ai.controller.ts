@@ -1038,7 +1038,8 @@ export class AiController {
         if (
             !job ||
             job.status !== JobStatus.COMPLETED ||
-            !canResolveJobMedia(job)
+            (!canResolveJobMedia(job) &&
+                !(await this.jobMediaResolver.hasArchivedMedia(job.id)))
         ) {
             throw new HttpException(
                 { error: 'Файл не найден' },
@@ -1210,7 +1211,8 @@ export class AiController {
         if (
             !job ||
             job.status !== JobStatus.COMPLETED ||
-            !canResolveJobMedia(job)
+            (!canResolveJobMedia(job) &&
+                !(await this.jobMediaResolver.hasArchivedMedia(job.id)))
         ) {
             throw new HttpException(
                 { error: 'Файл не найден' },

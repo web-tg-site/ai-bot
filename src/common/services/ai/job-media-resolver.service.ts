@@ -1,9 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import {
+    mkdir,
+    mkdtemp,
+    readFile,
+    rename,
+    rm,
+    writeFile,
+} from 'node:fs/promises';
 import { join } from 'node:path';
-import { AiToolId } from './types';
+import { AiGenerationResult, AiToolId } from './types';
 import { getToolById } from '@/common/config/ai-tools.registry';
 import {
     downloadRemoteFile,
@@ -28,6 +35,9 @@ export type ResolvedJobMedia = {
     mimeType: string;
 };
 
+type ArchiveAsset = { filename: string; mimeType: string };
+type ArchiveManifest = { primary: ArchiveAsset | null };
+
 export function canResolveJobMedia(job: {
     resultUrl: string | null;
     providerJobId: string | null;
@@ -50,6 +60,7 @@ export class JobMediaResolverService {
     >();
     private mediaCacheBytes = 0;
     private readonly klingArchiveDir: string;
+    private readonly generationArchiveDir: string;
 
     constructor(
         private readonly bytePlusProvider: BytePlusProvider,
@@ -66,6 +77,9 @@ export class JobMediaResolverService {
             config.get<string>('VOICE_PREVIEWS_DIR') ||
             join(process.cwd(), 'storage');
         this.klingArchiveDir = join(storageRoot, 'kling-results');
+        this.generationArchiveDir =
+            config.get<string>('GENERATION_RESULTS_DIR') ||
+            join(storageRoot, 'generation-results');
     }
 
     async resolveCompletedJobMedia(job: {
@@ -79,9 +93,12 @@ export class JobMediaResolverService {
             return cached;
         }
 
-        const jobLocal = this.isKlingVideo(job.toolId)
-            ? await this.archiveKlingVideo(job)
-            : this.tempPublicMedia.getByJobId(job.id);
+        const archived = await this.readArchivedGeneration(job.id);
+        const jobLocal =
+            archived ??
+            (this.isKlingVideo(job.toolId)
+                ? await this.archiveKlingVideo(job)
+                : this.tempPublicMedia.getByJobId(job.id));
         const raw = jobLocal
             ? {
                   buffer: jobLocal.buffer,
@@ -105,6 +122,196 @@ export class JobMediaResolverService {
         });
 
         return media;
+    }
+
+    async archiveGeneration(
+        job: {
+            id: string;
+            toolId: AiToolId;
+            providerJobId: string | null;
+            resultUrl?: string | null;
+        },
+        result: AiGenerationResult,
+    ): Promise<ResolvedJobMedia | null> {
+        const directory = this.generationDirectory(job.id);
+        const existing = await this.readArchiveManifest(directory);
+        if (existing) return this.readArchivedGeneration(job.id, existing);
+
+        await mkdir(this.generationArchiveDir, {
+            recursive: true,
+            mode: 0o700,
+        });
+        const staging = await mkdtemp(
+            join(this.generationArchiveDir, '.pending-'),
+        );
+        try {
+            const resultUrl = job.resultUrl ?? result.url;
+            const firstImage = result.images?.[0];
+            const media = result.buffer?.length
+                ? {
+                      buffer: result.buffer,
+                      mimeType: result.mimeType ?? 'application/octet-stream',
+                  }
+                : (firstImage ??
+                  (result.voiceBuffer?.length
+                      ? {
+                            buffer: result.voiceBuffer,
+                            mimeType: result.voiceMimeType ?? 'audio/mpeg',
+                        }
+                      : resultUrl
+                        ? await this.resolveJobMedia(
+                              resultUrl,
+                              job.providerJobId,
+                              job.toolId,
+                          )
+                        : job.toolId === AiToolId.VEO &&
+                            job.providerJobId?.startsWith('projects/')
+                          ? await this.resolveVertexVeoMedia(
+                                job.toolId,
+                                job.providerJobId,
+                            )
+                          : null));
+
+            const primary = media
+                ? await this.writeArchiveAsset(staging, 'result', media)
+                : null;
+            const assets: ArchiveAsset[] = [];
+            for (const [index, image] of (result.images ?? []).entries()) {
+                if (image === firstImage && media === firstImage) continue;
+                assets.push(
+                    await this.writeArchiveAsset(
+                        staging,
+                        `image-${index + 1}`,
+                        image,
+                    ),
+                );
+            }
+            if (
+                result.voiceBuffer?.length &&
+                media?.buffer !== result.voiceBuffer
+            ) {
+                assets.push(
+                    await this.writeArchiveAsset(staging, 'voice', {
+                        buffer: result.voiceBuffer,
+                        mimeType: result.voiceMimeType ?? 'audio/mpeg',
+                    }),
+                );
+            }
+            const details = result.resultJson;
+            const additionalUrls = new Set([
+                ...(result.additionalUrls ?? []),
+                details?.gridUrl,
+                ...(details?.images ?? []),
+                ...(details?.tracks ?? []).flatMap((track) => [
+                    track.audioUrl,
+                    track.imageUrl,
+                ]),
+            ]);
+            additionalUrls.delete(resultUrl);
+            for (const url of additionalUrls) {
+                if (!url) continue;
+                const asset =
+                    parseDataUrl(url) ??
+                    (await downloadRemoteFile(url, getAuthHeadersForUrl(url)));
+                assets.push(
+                    await this.writeArchiveAsset(
+                        staging,
+                        `asset-${assets.length + 1}`,
+                        asset,
+                    ),
+                );
+            }
+            if (result.text) {
+                assets.push(
+                    await this.writeArchiveAsset(staging, 'text', {
+                        buffer: Buffer.from(result.text),
+                        mimeType: 'text/plain',
+                    }),
+                );
+            }
+            await writeFile(
+                join(staging, 'manifest.json'),
+                JSON.stringify({
+                    id: job.id,
+                    toolId: job.toolId,
+                    primary,
+                    assets,
+                }),
+            );
+            try {
+                await rename(staging, directory);
+            } catch (error) {
+                // Another worker may have finished archiving this generation.
+                const published = await this.readArchiveManifest(directory);
+                if (!published) throw error;
+                return this.readArchivedGeneration(job.id, published);
+            }
+            return media;
+        } finally {
+            await rm(staging, { recursive: true, force: true });
+        }
+    }
+
+    private generationDirectory(jobId: string): string {
+        return join(
+            this.generationArchiveDir,
+            createHash('sha256').update(jobId).digest('hex'),
+        );
+    }
+
+    async hasArchivedMedia(jobId: string): Promise<boolean> {
+        const manifest = await this.readArchiveManifest(
+            this.generationDirectory(jobId),
+        );
+        return Boolean(manifest?.primary);
+    }
+
+    private async writeArchiveAsset(
+        directory: string,
+        name: string,
+        media: ResolvedJobMedia,
+    ): Promise<ArchiveAsset> {
+        if (!media.buffer.length)
+            throw new Error('Generation archive received an empty file');
+        const subtype = media.mimeType.split(';')[0].split('/')[1];
+        const extension =
+            subtype === 'mpeg' && media.mimeType.startsWith('audio/')
+                ? 'mp3'
+                : subtype === 'plain'
+                  ? 'txt'
+                  : subtype && /^[a-z0-9]+$/i.test(subtype)
+                    ? subtype
+                    : 'bin';
+        const filename = `${name}.${extension}`;
+        await writeFile(join(directory, filename), media.buffer);
+        return { filename, mimeType: media.mimeType };
+    }
+
+    private async readArchiveManifest(
+        directory: string,
+    ): Promise<ArchiveManifest | null> {
+        const manifest = await readFile(
+            join(directory, 'manifest.json'),
+            'utf8',
+        ).catch((error: NodeJS.ErrnoException) => {
+            if (error.code !== 'ENOENT') throw error;
+            return null;
+        });
+        return manifest ? (JSON.parse(manifest) as ArchiveManifest) : null;
+    }
+
+    private async readArchivedGeneration(
+        jobId: string,
+        existing?: ArchiveManifest,
+    ): Promise<ResolvedJobMedia | null> {
+        const directory = this.generationDirectory(jobId);
+        const manifest =
+            existing ?? (await this.readArchiveManifest(directory));
+        if (!manifest?.primary) return null;
+        return {
+            buffer: await readFile(join(directory, manifest.primary.filename)),
+            mimeType: manifest.primary.mimeType,
+        };
     }
 
     async archiveKlingVideo(
@@ -201,6 +408,16 @@ export class JobMediaResolverService {
                 getAuthHeadersForUrl(resultUrl),
             );
         } catch (remoteError) {
+            if (this.isKlingVideo(toolId) && providerJobId) {
+                const { result } =
+                    await this.klingProvider.getJobStatus(providerJobId);
+                if (result?.buffer?.length) {
+                    return {
+                        buffer: result.buffer,
+                        mimeType: result.mimeType ?? 'video/mp4',
+                    };
+                }
+            }
             if (toolId === AiToolId.TOPAZ && providerJobId) {
                 const refreshed =
                     await this.topazProvider.fetchResultMedia(providerJobId);

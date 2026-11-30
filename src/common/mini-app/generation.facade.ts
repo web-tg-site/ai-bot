@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { UserModelService } from '@/common/models/user';
@@ -20,10 +21,9 @@ import {
 } from '@/common/services/ai';
 import { ModelFailoverService } from '@/common/services/ai';
 import { AiJobService } from '@/common/services/ai/jobs/ai-job.service';
-import { TempPublicMediaService } from '@/common/services/ai/temp-public-media.service';
+import { JobMediaResolverService } from '@/common/services/ai/job-media-resolver.service';
 import { VideoCapabilitiesService } from '@/common/services/ai/video-capabilities.service';
 import { isFailoverEligibleTool } from '@/common/services/ai/failover';
-import { parseDataUrl } from '@/common/utils/parse-data-url';
 import { buildNumberedReferencePrompt } from '@/common/services/bot/utils/image-references';
 import { resolveBillingDurationSeconds } from '@/common/services/ai/utils/resolve-billing-duration';
 
@@ -86,7 +86,7 @@ export class GenerationFacade {
         private readonly gptConversationModelService: GptConversationModelService,
         private readonly videoCapabilitiesService: VideoCapabilitiesService,
         private readonly modelFailoverService: ModelFailoverService,
-        private readonly tempPublicMedia: TempPublicMediaService,
+        private readonly jobMediaResolver: JobMediaResolverService,
         @InjectPinoLogger(GenerationFacade.name)
         private readonly logger: PinoLogger,
     ) {}
@@ -296,8 +296,8 @@ export class GenerationFacade {
                         const resultUrl =
                             serialized.url ?? serialized.dataUrl ?? null;
                         if (resultUrl) {
-                            const recorded =
-                                await this.aiJobService.recordCompletedJob({
+                            const recorded = await this.archiveCompletedJob(
+                                {
                                     userId: params.userId,
                                     toolId: failover.toolId,
                                     input,
@@ -307,12 +307,14 @@ export class GenerationFacade {
                                     sessionId: params.sessionId,
                                     failoverNotice: failover.notice,
                                     failoverFromToolId: effectiveToolId,
-                                });
-                            jobId = recorded.id;
-                            this.cacheRecordedJobMedia(
-                                recorded.id,
+                                },
                                 failover.result,
-                                resultUrl,
+                            );
+                            jobId = recorded.id;
+                        } else {
+                            await this.aiService.archiveStandaloneGeneration(
+                                failover.toolId,
+                                failover.result,
                             );
                         }
                         return {
@@ -340,8 +342,8 @@ export class GenerationFacade {
                         const resultUrl =
                             serialized.url ?? serialized.dataUrl ?? null;
                         if (resultUrl) {
-                            const recorded =
-                                await this.aiJobService.recordCompletedJob({
+                            const recorded = await this.archiveCompletedJob(
+                                {
                                     userId: params.userId,
                                     toolId: failover.toolId,
                                     input,
@@ -351,12 +353,14 @@ export class GenerationFacade {
                                     sessionId: params.sessionId,
                                     failoverNotice: failover.notice,
                                     failoverFromToolId: effectiveToolId,
-                                });
-                            jobId = recorded.id;
-                            this.cacheRecordedJobMedia(
-                                recorded.id,
+                                },
                                 failover.result,
-                                resultUrl,
+                            );
+                            jobId = recorded.id;
+                        } else {
+                            await this.aiService.archiveStandaloneGeneration(
+                                failover.toolId,
+                                failover.result,
                             );
                         }
                         return {
@@ -388,6 +392,24 @@ export class GenerationFacade {
             );
             const actualCost = generationResult.actualTokenCost ?? tokenCost;
 
+            const serialized = this.serializeResult(generationResult);
+            const resultUrl =
+                !isChatAssistantTool(effectiveToolId) ||
+                generationResult.images?.length
+                    ? (serialized.url ??
+                      serialized.dataUrl ??
+                      serialized.images?.[0])
+                    : undefined;
+            const archiveId = randomUUID();
+            await this.jobMediaResolver.archiveGeneration(
+                {
+                    id: archiveId,
+                    toolId: effectiveToolId,
+                    resultUrl,
+                    providerJobId: null,
+                },
+                generationResult,
+            );
             const deduct = await this.tokenBillingService.commit(
                 params.telegramId,
                 actualCost,
@@ -400,39 +422,20 @@ export class GenerationFacade {
                 );
             }
 
-            const serialized = this.serializeResult(generationResult);
             let jobId: string | undefined;
 
-            // Persist media jobs for history / Telegram send. Chat assistants also
-            // get a job when they return generated images.
-            const chatImage =
-                isChatAssistantTool(effectiveToolId) &&
-                Boolean(generationResult.images?.length);
-            if (!isChatAssistantTool(effectiveToolId) || chatImage) {
-                const resultUrl =
-                    serialized.url ??
-                    serialized.dataUrl ??
-                    serialized.images?.[0] ??
-                    null;
-                if (resultUrl) {
-                    const recorded = await this.aiJobService.recordCompletedJob(
-                        {
-                            userId: params.userId,
-                            toolId: effectiveToolId,
-                            input,
-                            resultUrl,
-                            tokenCost: actualCost,
-                            notifyTelegram: false,
-                            sessionId: params.sessionId,
-                        },
-                    );
-                    jobId = recorded.id;
-                    this.cacheRecordedJobMedia(
-                        recorded.id,
-                        generationResult,
-                        resultUrl,
-                    );
-                }
+            if (resultUrl) {
+                const recorded = await this.aiJobService.recordCompletedJob({
+                    id: archiveId,
+                    userId: params.userId,
+                    toolId: effectiveToolId,
+                    input,
+                    resultUrl,
+                    tokenCost: actualCost,
+                    notifyTelegram: false,
+                    sessionId: params.sessionId,
+                });
+                jobId = recorded.id;
             }
 
             if (
@@ -549,8 +552,8 @@ export class GenerationFacade {
                     const resultUrl =
                         serialized.url ?? serialized.dataUrl ?? null;
                     if (resultUrl) {
-                        const recorded =
-                            await this.aiJobService.recordCompletedJob({
+                        const recorded = await this.archiveCompletedJob(
+                            {
                                 userId: params.userId,
                                 toolId: failover.toolId,
                                 input,
@@ -560,12 +563,14 @@ export class GenerationFacade {
                                 sessionId: params.sessionId,
                                 failoverNotice: failover.notice,
                                 failoverFromToolId: effectiveToolId,
-                            });
-                        jobId = recorded.id;
-                        this.cacheRecordedJobMedia(
-                            recorded.id,
+                            },
                             failover.result,
-                            resultUrl,
+                        );
+                        jobId = recorded.id;
+                    } else {
+                        await this.aiService.archiveStandaloneGeneration(
+                            failover.toolId,
+                            failover.result,
                         );
                     }
                     return {
@@ -638,50 +643,20 @@ export class GenerationFacade {
         };
     }
 
-    /** Warm /jobs/:id/media so history thumbnails do not re-decode data URLs. */
-    private cacheRecordedJobMedia(
-        jobId: string,
+    private async archiveCompletedJob(
+        params: Parameters<AiJobService['recordCompletedJob']>[0],
         result: AiGenerationResult,
-        resultUrl: string | null,
     ) {
-        if (result.buffer?.length) {
-            this.tempPublicMedia.put({
-                buffer: result.buffer,
-                mimeType: result.mimeType ?? 'application/octet-stream',
-                fileName: `job-${jobId.slice(0, 8)}`,
-                jobId,
-            });
-            return;
-        }
-        if (result.images?.[0]?.buffer?.length) {
-            const image = result.images[0];
-            this.tempPublicMedia.put({
-                buffer: image.buffer,
-                mimeType: image.mimeType || 'image/png',
-                fileName: `job-${jobId.slice(0, 8)}`,
-                jobId,
-            });
-            return;
-        }
-        if (result.voiceBuffer?.length) {
-            this.tempPublicMedia.put({
-                buffer: result.voiceBuffer,
-                mimeType: result.voiceMimeType ?? 'audio/mpeg',
-                fileName: `job-${jobId.slice(0, 8)}`,
-                jobId,
-            });
-            return;
-        }
-        if (resultUrl?.startsWith('data:')) {
-            const parsed = parseDataUrl(resultUrl);
-            if (parsed) {
-                this.tempPublicMedia.put({
-                    buffer: parsed.buffer,
-                    mimeType: parsed.mimeType,
-                    fileName: `job-${jobId.slice(0, 8)}`,
-                    jobId,
-                });
-            }
-        }
+        const id = randomUUID();
+        await this.jobMediaResolver.archiveGeneration(
+            {
+                id,
+                toolId: params.toolId,
+                resultUrl: params.resultUrl,
+                providerJobId: null,
+            },
+            result,
+        );
+        return this.aiJobService.recordCompletedJob({ ...params, id });
     }
 }

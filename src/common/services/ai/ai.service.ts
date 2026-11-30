@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { JobMediaResolverService } from './job-media-resolver.service';
 import { getToolById } from '@/common/config/ai-tools.registry';
 import {
     AiGenerationInput,
@@ -43,7 +45,18 @@ export class AiService {
         private readonly bytePlusProvider: BytePlusProvider,
         private readonly klingProvider: KlingProvider,
         private readonly providerBalanceAlert: ProviderBalanceAlertService,
+        private readonly jobMediaResolver: JobMediaResolverService,
     ) {}
+
+    async archiveStandaloneGeneration(
+        toolId: AiToolId,
+        result: AiGenerationResult,
+    ): Promise<void> {
+        await this.jobMediaResolver.archiveGeneration(
+            { id: randomUUID(), toolId, providerJobId: null },
+            result,
+        );
+    }
 
     async listAccessibleElevenLabsVoices() {
         return this.elevenLabsProvider.listAccessibleVoices();

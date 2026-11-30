@@ -228,6 +228,7 @@ export class AiJobService {
 
     /** Persist a finished sync generation so mini-app history works for all tools. */
     async recordCompletedJob(params: {
+        id?: string;
         userId: string;
         toolId: AiToolId;
         input: AiGenerationInput;
@@ -240,6 +241,7 @@ export class AiJobService {
     }) {
         return this.prismaService.aiGenerationJob.create({
             data: {
+                id: params.id,
                 userId: params.userId,
                 toolId: params.toolId,
                 status: JobStatus.COMPLETED,

@@ -46,7 +46,8 @@ export class PublicJobMediaController {
         if (
             !job ||
             job.status !== JobStatus.COMPLETED ||
-            !canResolveJobMedia(job)
+            (!canResolveJobMedia(job) &&
+                !(await this.jobMediaResolver.hasArchivedMedia(job.id)))
         ) {
             throw new NotFoundException('File not found');
         }

@@ -20,7 +20,6 @@ import {
     toUserFacingError,
 } from '@/common/services/bot/errors/bot-error.mapper';
 import { parseDataUrl } from '@/common/utils/parse-data-url';
-import { transcodeVideoToH264 } from '@/common/utils/transcode-video-h264';
 import { isElevenLabsDubbingResultUrl } from '../providers/elevenlabs.provider';
 import { UserAiToolSettingsModelService } from '@/common/models/user-ai-tool-settings';
 import {
@@ -33,7 +32,6 @@ import {
     downloadRemoteFile,
     getAuthHeadersForUrl,
 } from '@/common/utils/download-remote-file';
-import { TempPublicMediaService } from '../temp-public-media.service';
 import { JobMediaResolverService } from '../job-media-resolver.service';
 import { buildApiframeResultKeyboard } from '@/common/services/bot/keyboards/apiframe-actions.keyboard';
 import type { ApiframeResultJson } from '@/common/config/apiframe.config';
@@ -62,7 +60,6 @@ export class AiJobCron {
         private readonly modelFailoverService: ModelFailoverService,
         private readonly providerBalanceAlert: ProviderBalanceAlertService,
         private readonly userAiToolSettingsModelService: UserAiToolSettingsModelService,
-        private readonly tempPublicMedia: TempPublicMediaService,
         private readonly jobMediaResolver: JobMediaResolverService,
         private readonly moduleRef: ModuleRef,
     ) {}
@@ -300,80 +297,6 @@ export class AiJobCron {
         }
     }
 
-    private async ensureJobMediaCached(
-        jobId: string,
-        resolved: AiGenerationResult,
-        resultUrl: string | null | undefined,
-    ): Promise<void> {
-        const toPlayable = async (
-            buffer: Buffer,
-            mimeType: string,
-        ): Promise<{ buffer: Buffer; mimeType: string }> => {
-            if (resolved.type !== 'video' || mimeType.startsWith('image/')) {
-                return { buffer, mimeType };
-            }
-            try {
-                const playable = await transcodeVideoToH264(buffer, {
-                    timeoutMs: 180_000,
-                    fitSideRange: { minSide: 64, maxSide: 4096 },
-                });
-                return { buffer: playable, mimeType: 'video/mp4' };
-            } catch {
-                return { buffer, mimeType };
-            }
-        };
-
-        if (resolved.buffer?.length) {
-            const playable = await toPlayable(
-                resolved.buffer,
-                resolved.mimeType ??
-                    (resolved.type === 'video'
-                        ? 'video/mp4'
-                        : 'application/octet-stream'),
-            );
-            this.tempPublicMedia.put({
-                buffer: playable.buffer,
-                mimeType: playable.mimeType,
-                fileName: `job-${jobId.slice(0, 8)}`,
-                jobId,
-            });
-            return;
-        }
-
-        const url = resultUrl ?? resolved.url;
-        if (!url || isElevenLabsDubbingResultUrl(url)) {
-            return;
-        }
-        if (!['video', 'audio', 'image'].includes(resolved.type)) {
-            return;
-        }
-
-        try {
-            const downloaded = await downloadRemoteFile(
-                url,
-                getAuthHeadersForUrl(url),
-            );
-            const playable = await toPlayable(
-                downloaded.buffer,
-                resolved.mimeType ?? downloaded.mimeType,
-            );
-            this.tempPublicMedia.put({
-                buffer: playable.buffer,
-                mimeType: playable.mimeType,
-                fileName: `job-${jobId.slice(0, 8)}`,
-                jobId,
-            });
-        } catch (error) {
-            this.logger.warn(
-                {
-                    jobId,
-                    err: error instanceof Error ? error.message : String(error),
-                },
-                'Failed to cache job media from remote URL',
-            );
-        }
-    }
-
     private async deliverCompletedJob(
         botService: BotService,
         job: PendingJob,
@@ -390,17 +313,16 @@ export class AiJobCron {
 
             const resultJson = resolved.resultJson ?? result.resultJson;
 
-            const archived = await this.jobMediaResolver.archiveKlingVideo(
+            const archived = await this.jobMediaResolver.archiveGeneration(
                 {
                     id: job.id,
                     toolId: job.toolId as AiToolId,
                     providerJobId: job.providerJobId,
                     resultUrl,
                 },
-                resolved.buffer,
+                { ...resolved, resultJson },
             );
             const delivery = archived ? { ...resolved, ...archived } : resolved;
-            await this.ensureJobMediaCached(job.id, delivery, resultUrl);
 
             // Persist URL first so mini-app polling is not blocked by Telegram delivery.
             await this.aiJobService.updateJobStatus(
