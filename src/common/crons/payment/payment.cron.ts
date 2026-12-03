@@ -50,7 +50,10 @@ export class PaymentCron implements OnModuleInit {
         }
     }
 
-    @Cron('*/30 * * * * *', { name: 'poll-antilopay-payments' })
+    @Cron('*/30 * * * * *', {
+        name: 'poll-antilopay-payments',
+        waitForCompletion: true,
+    })
     public async pollAntilopayPayments() {
         if (!this.antilopayService.isConfigured()) {
             return;

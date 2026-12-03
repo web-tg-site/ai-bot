@@ -378,6 +378,7 @@ export class AntilopayService {
                 subscribeType: params.subscribeType,
                 subscribePlan: params.subscribePlan,
                 amountRub: String(params.amountRub),
+                receiptEmail: params.email,
             },
         });
 
@@ -425,7 +426,7 @@ export class AntilopayService {
             throw new Error('Payment already created but URL is unavailable');
         }
 
-        const email = payment.user.email;
+        const email = payment.receiptEmail ?? payment.user.email;
         if (!email) {
             throw new Error('User email is missing');
         }
@@ -543,13 +544,19 @@ export class AntilopayService {
 
             const now = new Date();
 
-            await tx.payment.update({
-                where: { id: payment.id },
+            const claimed = await tx.payment.updateMany({
+                where: {
+                    id: payment.id,
+                    status: { not: PaymentStatus.PAID },
+                },
                 data: {
                     status: PaymentStatus.PAID,
                     paidAt: now,
                 },
             });
+            if (claimed.count === 0) {
+                return { status: 'already_paid' as const };
+            }
 
             const { subscriptionEndsAt } =
                 await this.userModelService.activatePaidSubscriptionInTransaction(
@@ -592,6 +599,11 @@ export class AntilopayService {
                 antilopayPaymentId: { not: null },
             },
             select: { orderId: true },
+            orderBy: [
+                { antilopayLastCheckedAt: { sort: 'asc', nulls: 'first' } },
+                { createdAt: 'asc' },
+                { id: 'asc' },
+            ],
             take: 50,
         });
 
@@ -633,6 +645,22 @@ export class AntilopayService {
                     },
                     'Antilopay poll check failed',
                 );
+            } finally {
+                try {
+                    await this.prismaService.payment.updateMany({
+                        where: {
+                            orderId: pending.orderId,
+                            provider: PaymentProvider.ANTILOPAY,
+                            status: PaymentStatus.PENDING,
+                        },
+                        data: { antilopayLastCheckedAt: new Date() },
+                    });
+                } catch {
+                    this.logger.warn(
+                        { orderId: pending.orderId },
+                        'Antilopay poll timestamp update failed',
+                    );
+                }
             }
         }
 
@@ -660,6 +688,7 @@ export class AntilopayService {
                         'X-Apay-Sign': sign,
                         'X-Apay-Sign-Version': '1',
                     },
+                    timeout: 10_000,
                     transformRequest: [(data: string): string => data],
                 },
             ),

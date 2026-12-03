@@ -23,6 +23,7 @@ const basePayment = (): Payment => ({
     subscribePlan: SubscribePlan.MONTHLY,
     amountUsd: '37',
     amountRub: null,
+    receiptEmail: null,
     amountStars: null,
     cryptoPayInvoiceId: null,
     antilopayPaymentId: null,
@@ -35,6 +36,7 @@ const basePayment = (): Payment => ({
     shkeeperAddress: 'ton-wallet',
     shkeeperAmountCrypto: '37.010000',
     shkeeperReceivedCrypto: '0',
+    antilopayLastCheckedAt: null,
     shkeeperLastCheckedAt: null,
 });
 // Pinned upstream Invoice.to_json/Transaction.to_json: fiat fields belong only to the invoice.

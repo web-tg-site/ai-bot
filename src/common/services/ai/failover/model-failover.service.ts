@@ -229,6 +229,7 @@ export class ModelFailoverService {
                     const result = await this.aiService.generateViaAsyncJob(
                         nextToolId,
                         input,
+                        { telegramId: params.telegramId },
                     );
                     return {
                         ok: true,
@@ -240,7 +241,11 @@ export class ModelFailoverService {
                     };
                 }
 
-                const result = await this.aiService.generate(nextToolId, input);
+                const result = await this.aiService.generate(
+                    nextToolId,
+                    input,
+                    params.telegramId,
+                );
                 const actualCost = result.actualTokenCost ?? nextCost;
                 if (actualCost !== charged) {
                     const resettle = await this.settleCostDelta({
@@ -374,6 +379,7 @@ export class ModelFailoverService {
                 const providerJob = await this.aiService.createJob(
                     nextToolId,
                     input,
+                    { telegramId: params.telegramId },
                 );
 
                 await this.aiJobService.reassignJobForFailover({

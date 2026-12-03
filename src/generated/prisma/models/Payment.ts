@@ -47,12 +47,14 @@ export type PaymentMinAggregateOutputType = {
   shkeeperAddress: string | null
   shkeeperAmountCrypto: string | null
   shkeeperReceivedCrypto: string | null
+  antilopayLastCheckedAt: Date | null
   shkeeperLastCheckedAt: Date | null
   orderId: string | null
   subscribeType: $Enums.SubscribeType | null
   subscribePlan: $Enums.SubscribePlan | null
   amountUsd: string | null
   amountRub: string | null
+  receiptEmail: string | null
   amountStars: number | null
   status: $Enums.PaymentStatus | null
   paidAt: Date | null
@@ -71,12 +73,14 @@ export type PaymentMaxAggregateOutputType = {
   shkeeperAddress: string | null
   shkeeperAmountCrypto: string | null
   shkeeperReceivedCrypto: string | null
+  antilopayLastCheckedAt: Date | null
   shkeeperLastCheckedAt: Date | null
   orderId: string | null
   subscribeType: $Enums.SubscribeType | null
   subscribePlan: $Enums.SubscribePlan | null
   amountUsd: string | null
   amountRub: string | null
+  receiptEmail: string | null
   amountStars: number | null
   status: $Enums.PaymentStatus | null
   paidAt: Date | null
@@ -95,12 +99,14 @@ export type PaymentCountAggregateOutputType = {
   shkeeperAddress: number
   shkeeperAmountCrypto: number
   shkeeperReceivedCrypto: number
+  antilopayLastCheckedAt: number
   shkeeperLastCheckedAt: number
   orderId: number
   subscribeType: number
   subscribePlan: number
   amountUsd: number
   amountRub: number
+  receiptEmail: number
   amountStars: number
   status: number
   paidAt: number
@@ -131,12 +137,14 @@ export type PaymentMinAggregateInputType = {
   shkeeperAddress?: true
   shkeeperAmountCrypto?: true
   shkeeperReceivedCrypto?: true
+  antilopayLastCheckedAt?: true
   shkeeperLastCheckedAt?: true
   orderId?: true
   subscribeType?: true
   subscribePlan?: true
   amountUsd?: true
   amountRub?: true
+  receiptEmail?: true
   amountStars?: true
   status?: true
   paidAt?: true
@@ -155,12 +163,14 @@ export type PaymentMaxAggregateInputType = {
   shkeeperAddress?: true
   shkeeperAmountCrypto?: true
   shkeeperReceivedCrypto?: true
+  antilopayLastCheckedAt?: true
   shkeeperLastCheckedAt?: true
   orderId?: true
   subscribeType?: true
   subscribePlan?: true
   amountUsd?: true
   amountRub?: true
+  receiptEmail?: true
   amountStars?: true
   status?: true
   paidAt?: true
@@ -179,12 +189,14 @@ export type PaymentCountAggregateInputType = {
   shkeeperAddress?: true
   shkeeperAmountCrypto?: true
   shkeeperReceivedCrypto?: true
+  antilopayLastCheckedAt?: true
   shkeeperLastCheckedAt?: true
   orderId?: true
   subscribeType?: true
   subscribePlan?: true
   amountUsd?: true
   amountRub?: true
+  receiptEmail?: true
   amountStars?: true
   status?: true
   paidAt?: true
@@ -290,12 +302,14 @@ export type PaymentGroupByOutputType = {
   shkeeperAddress: string | null
   shkeeperAmountCrypto: string | null
   shkeeperReceivedCrypto: string | null
+  antilopayLastCheckedAt: Date | null
   shkeeperLastCheckedAt: Date | null
   orderId: string
   subscribeType: $Enums.SubscribeType
   subscribePlan: $Enums.SubscribePlan
   amountUsd: string | null
   amountRub: string | null
+  receiptEmail: string | null
   amountStars: number | null
   status: $Enums.PaymentStatus
   paidAt: Date | null
@@ -337,12 +351,14 @@ export type PaymentWhereInput = {
   shkeeperAddress?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperAmountCrypto?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperReceivedCrypto?: Prisma.StringNullableFilter<"Payment"> | string | null
+  antilopayLastCheckedAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
   shkeeperLastCheckedAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
   orderId?: Prisma.StringFilter<"Payment"> | string
   subscribeType?: Prisma.EnumSubscribeTypeFilter<"Payment"> | $Enums.SubscribeType
   subscribePlan?: Prisma.EnumSubscribePlanFilter<"Payment"> | $Enums.SubscribePlan
   amountUsd?: Prisma.StringNullableFilter<"Payment"> | string | null
   amountRub?: Prisma.StringNullableFilter<"Payment"> | string | null
+  receiptEmail?: Prisma.StringNullableFilter<"Payment"> | string | null
   amountStars?: Prisma.IntNullableFilter<"Payment"> | number | null
   status?: Prisma.EnumPaymentStatusFilter<"Payment"> | $Enums.PaymentStatus
   paidAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
@@ -362,12 +378,14 @@ export type PaymentOrderByWithRelationInput = {
   shkeeperAddress?: Prisma.SortOrderInput | Prisma.SortOrder
   shkeeperAmountCrypto?: Prisma.SortOrderInput | Prisma.SortOrder
   shkeeperReceivedCrypto?: Prisma.SortOrderInput | Prisma.SortOrder
+  antilopayLastCheckedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   shkeeperLastCheckedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   orderId?: Prisma.SortOrder
   subscribeType?: Prisma.SortOrder
   subscribePlan?: Prisma.SortOrder
   amountUsd?: Prisma.SortOrderInput | Prisma.SortOrder
   amountRub?: Prisma.SortOrderInput | Prisma.SortOrder
+  receiptEmail?: Prisma.SortOrderInput | Prisma.SortOrder
   amountStars?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -391,11 +409,13 @@ export type PaymentWhereUniqueInput = Prisma.AtLeast<{
   shkeeperAddress?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperAmountCrypto?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperReceivedCrypto?: Prisma.StringNullableFilter<"Payment"> | string | null
+  antilopayLastCheckedAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
   shkeeperLastCheckedAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
   subscribeType?: Prisma.EnumSubscribeTypeFilter<"Payment"> | $Enums.SubscribeType
   subscribePlan?: Prisma.EnumSubscribePlanFilter<"Payment"> | $Enums.SubscribePlan
   amountUsd?: Prisma.StringNullableFilter<"Payment"> | string | null
   amountRub?: Prisma.StringNullableFilter<"Payment"> | string | null
+  receiptEmail?: Prisma.StringNullableFilter<"Payment"> | string | null
   amountStars?: Prisma.IntNullableFilter<"Payment"> | number | null
   status?: Prisma.EnumPaymentStatusFilter<"Payment"> | $Enums.PaymentStatus
   paidAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
@@ -415,12 +435,14 @@ export type PaymentOrderByWithAggregationInput = {
   shkeeperAddress?: Prisma.SortOrderInput | Prisma.SortOrder
   shkeeperAmountCrypto?: Prisma.SortOrderInput | Prisma.SortOrder
   shkeeperReceivedCrypto?: Prisma.SortOrderInput | Prisma.SortOrder
+  antilopayLastCheckedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   shkeeperLastCheckedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   orderId?: Prisma.SortOrder
   subscribeType?: Prisma.SortOrder
   subscribePlan?: Prisma.SortOrder
   amountUsd?: Prisma.SortOrderInput | Prisma.SortOrder
   amountRub?: Prisma.SortOrderInput | Prisma.SortOrder
+  receiptEmail?: Prisma.SortOrderInput | Prisma.SortOrder
   amountStars?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -447,12 +469,14 @@ export type PaymentScalarWhereWithAggregatesInput = {
   shkeeperAddress?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
   shkeeperAmountCrypto?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
   shkeeperReceivedCrypto?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
+  antilopayLastCheckedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Payment"> | Date | string | null
   shkeeperLastCheckedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Payment"> | Date | string | null
   orderId?: Prisma.StringWithAggregatesFilter<"Payment"> | string
   subscribeType?: Prisma.EnumSubscribeTypeWithAggregatesFilter<"Payment"> | $Enums.SubscribeType
   subscribePlan?: Prisma.EnumSubscribePlanWithAggregatesFilter<"Payment"> | $Enums.SubscribePlan
   amountUsd?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
   amountRub?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
+  receiptEmail?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
   amountStars?: Prisma.IntNullableWithAggregatesFilter<"Payment"> | number | null
   status?: Prisma.EnumPaymentStatusWithAggregatesFilter<"Payment"> | $Enums.PaymentStatus
   paidAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Payment"> | Date | string | null
@@ -470,12 +494,14 @@ export type PaymentCreateInput = {
   shkeeperAddress?: string | null
   shkeeperAmountCrypto?: string | null
   shkeeperReceivedCrypto?: string | null
+  antilopayLastCheckedAt?: Date | string | null
   shkeeperLastCheckedAt?: Date | string | null
   orderId: string
   subscribeType: $Enums.SubscribeType
   subscribePlan: $Enums.SubscribePlan
   amountUsd?: string | null
   amountRub?: string | null
+  receiptEmail?: string | null
   amountStars?: number | null
   status?: $Enums.PaymentStatus
   paidAt?: Date | string | null
@@ -495,12 +521,14 @@ export type PaymentUncheckedCreateInput = {
   shkeeperAddress?: string | null
   shkeeperAmountCrypto?: string | null
   shkeeperReceivedCrypto?: string | null
+  antilopayLastCheckedAt?: Date | string | null
   shkeeperLastCheckedAt?: Date | string | null
   orderId: string
   subscribeType: $Enums.SubscribeType
   subscribePlan: $Enums.SubscribePlan
   amountUsd?: string | null
   amountRub?: string | null
+  receiptEmail?: string | null
   amountStars?: number | null
   status?: $Enums.PaymentStatus
   paidAt?: Date | string | null
@@ -518,12 +546,14 @@ export type PaymentUpdateInput = {
   shkeeperAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperAmountCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperReceivedCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   shkeeperLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   orderId?: Prisma.StringFieldUpdateOperationsInput | string
   subscribeType?: Prisma.EnumSubscribeTypeFieldUpdateOperationsInput | $Enums.SubscribeType
   subscribePlan?: Prisma.EnumSubscribePlanFieldUpdateOperationsInput | $Enums.SubscribePlan
   amountUsd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountRub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountStars?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -543,12 +573,14 @@ export type PaymentUncheckedUpdateInput = {
   shkeeperAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperAmountCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperReceivedCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   shkeeperLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   orderId?: Prisma.StringFieldUpdateOperationsInput | string
   subscribeType?: Prisma.EnumSubscribeTypeFieldUpdateOperationsInput | $Enums.SubscribeType
   subscribePlan?: Prisma.EnumSubscribePlanFieldUpdateOperationsInput | $Enums.SubscribePlan
   amountUsd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountRub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountStars?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -567,12 +599,14 @@ export type PaymentCreateManyInput = {
   shkeeperAddress?: string | null
   shkeeperAmountCrypto?: string | null
   shkeeperReceivedCrypto?: string | null
+  antilopayLastCheckedAt?: Date | string | null
   shkeeperLastCheckedAt?: Date | string | null
   orderId: string
   subscribeType: $Enums.SubscribeType
   subscribePlan: $Enums.SubscribePlan
   amountUsd?: string | null
   amountRub?: string | null
+  receiptEmail?: string | null
   amountStars?: number | null
   status?: $Enums.PaymentStatus
   paidAt?: Date | string | null
@@ -590,12 +624,14 @@ export type PaymentUpdateManyMutationInput = {
   shkeeperAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperAmountCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperReceivedCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   shkeeperLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   orderId?: Prisma.StringFieldUpdateOperationsInput | string
   subscribeType?: Prisma.EnumSubscribeTypeFieldUpdateOperationsInput | $Enums.SubscribeType
   subscribePlan?: Prisma.EnumSubscribePlanFieldUpdateOperationsInput | $Enums.SubscribePlan
   amountUsd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountRub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountStars?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -614,12 +650,14 @@ export type PaymentUncheckedUpdateManyInput = {
   shkeeperAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperAmountCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperReceivedCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   shkeeperLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   orderId?: Prisma.StringFieldUpdateOperationsInput | string
   subscribeType?: Prisma.EnumSubscribeTypeFieldUpdateOperationsInput | $Enums.SubscribeType
   subscribePlan?: Prisma.EnumSubscribePlanFieldUpdateOperationsInput | $Enums.SubscribePlan
   amountUsd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountRub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountStars?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -648,12 +686,14 @@ export type PaymentCountOrderByAggregateInput = {
   shkeeperAddress?: Prisma.SortOrder
   shkeeperAmountCrypto?: Prisma.SortOrder
   shkeeperReceivedCrypto?: Prisma.SortOrder
+  antilopayLastCheckedAt?: Prisma.SortOrder
   shkeeperLastCheckedAt?: Prisma.SortOrder
   orderId?: Prisma.SortOrder
   subscribeType?: Prisma.SortOrder
   subscribePlan?: Prisma.SortOrder
   amountUsd?: Prisma.SortOrder
   amountRub?: Prisma.SortOrder
+  receiptEmail?: Prisma.SortOrder
   amountStars?: Prisma.SortOrder
   status?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
@@ -677,12 +717,14 @@ export type PaymentMaxOrderByAggregateInput = {
   shkeeperAddress?: Prisma.SortOrder
   shkeeperAmountCrypto?: Prisma.SortOrder
   shkeeperReceivedCrypto?: Prisma.SortOrder
+  antilopayLastCheckedAt?: Prisma.SortOrder
   shkeeperLastCheckedAt?: Prisma.SortOrder
   orderId?: Prisma.SortOrder
   subscribeType?: Prisma.SortOrder
   subscribePlan?: Prisma.SortOrder
   amountUsd?: Prisma.SortOrder
   amountRub?: Prisma.SortOrder
+  receiptEmail?: Prisma.SortOrder
   amountStars?: Prisma.SortOrder
   status?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
@@ -701,12 +743,14 @@ export type PaymentMinOrderByAggregateInput = {
   shkeeperAddress?: Prisma.SortOrder
   shkeeperAmountCrypto?: Prisma.SortOrder
   shkeeperReceivedCrypto?: Prisma.SortOrder
+  antilopayLastCheckedAt?: Prisma.SortOrder
   shkeeperLastCheckedAt?: Prisma.SortOrder
   orderId?: Prisma.SortOrder
   subscribeType?: Prisma.SortOrder
   subscribePlan?: Prisma.SortOrder
   amountUsd?: Prisma.SortOrder
   amountRub?: Prisma.SortOrder
+  receiptEmail?: Prisma.SortOrder
   amountStars?: Prisma.SortOrder
   status?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
@@ -799,12 +843,14 @@ export type PaymentCreateWithoutUserInput = {
   shkeeperAddress?: string | null
   shkeeperAmountCrypto?: string | null
   shkeeperReceivedCrypto?: string | null
+  antilopayLastCheckedAt?: Date | string | null
   shkeeperLastCheckedAt?: Date | string | null
   orderId: string
   subscribeType: $Enums.SubscribeType
   subscribePlan: $Enums.SubscribePlan
   amountUsd?: string | null
   amountRub?: string | null
+  receiptEmail?: string | null
   amountStars?: number | null
   status?: $Enums.PaymentStatus
   paidAt?: Date | string | null
@@ -822,12 +868,14 @@ export type PaymentUncheckedCreateWithoutUserInput = {
   shkeeperAddress?: string | null
   shkeeperAmountCrypto?: string | null
   shkeeperReceivedCrypto?: string | null
+  antilopayLastCheckedAt?: Date | string | null
   shkeeperLastCheckedAt?: Date | string | null
   orderId: string
   subscribeType: $Enums.SubscribeType
   subscribePlan: $Enums.SubscribePlan
   amountUsd?: string | null
   amountRub?: string | null
+  receiptEmail?: string | null
   amountStars?: number | null
   status?: $Enums.PaymentStatus
   paidAt?: Date | string | null
@@ -875,12 +923,14 @@ export type PaymentScalarWhereInput = {
   shkeeperAddress?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperAmountCrypto?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperReceivedCrypto?: Prisma.StringNullableFilter<"Payment"> | string | null
+  antilopayLastCheckedAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
   shkeeperLastCheckedAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
   orderId?: Prisma.StringFilter<"Payment"> | string
   subscribeType?: Prisma.EnumSubscribeTypeFilter<"Payment"> | $Enums.SubscribeType
   subscribePlan?: Prisma.EnumSubscribePlanFilter<"Payment"> | $Enums.SubscribePlan
   amountUsd?: Prisma.StringNullableFilter<"Payment"> | string | null
   amountRub?: Prisma.StringNullableFilter<"Payment"> | string | null
+  receiptEmail?: Prisma.StringNullableFilter<"Payment"> | string | null
   amountStars?: Prisma.IntNullableFilter<"Payment"> | number | null
   status?: Prisma.EnumPaymentStatusFilter<"Payment"> | $Enums.PaymentStatus
   paidAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
@@ -898,12 +948,14 @@ export type PaymentCreateManyUserInput = {
   shkeeperAddress?: string | null
   shkeeperAmountCrypto?: string | null
   shkeeperReceivedCrypto?: string | null
+  antilopayLastCheckedAt?: Date | string | null
   shkeeperLastCheckedAt?: Date | string | null
   orderId: string
   subscribeType: $Enums.SubscribeType
   subscribePlan: $Enums.SubscribePlan
   amountUsd?: string | null
   amountRub?: string | null
+  receiptEmail?: string | null
   amountStars?: number | null
   status?: $Enums.PaymentStatus
   paidAt?: Date | string | null
@@ -921,12 +973,14 @@ export type PaymentUpdateWithoutUserInput = {
   shkeeperAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperAmountCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperReceivedCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   shkeeperLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   orderId?: Prisma.StringFieldUpdateOperationsInput | string
   subscribeType?: Prisma.EnumSubscribeTypeFieldUpdateOperationsInput | $Enums.SubscribeType
   subscribePlan?: Prisma.EnumSubscribePlanFieldUpdateOperationsInput | $Enums.SubscribePlan
   amountUsd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountRub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountStars?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -944,12 +998,14 @@ export type PaymentUncheckedUpdateWithoutUserInput = {
   shkeeperAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperAmountCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperReceivedCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   shkeeperLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   orderId?: Prisma.StringFieldUpdateOperationsInput | string
   subscribeType?: Prisma.EnumSubscribeTypeFieldUpdateOperationsInput | $Enums.SubscribeType
   subscribePlan?: Prisma.EnumSubscribePlanFieldUpdateOperationsInput | $Enums.SubscribePlan
   amountUsd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountRub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountStars?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -967,12 +1023,14 @@ export type PaymentUncheckedUpdateManyWithoutUserInput = {
   shkeeperAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperAmountCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperReceivedCrypto?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   shkeeperLastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   orderId?: Prisma.StringFieldUpdateOperationsInput | string
   subscribeType?: Prisma.EnumSubscribeTypeFieldUpdateOperationsInput | $Enums.SubscribeType
   subscribePlan?: Prisma.EnumSubscribePlanFieldUpdateOperationsInput | $Enums.SubscribePlan
   amountUsd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountRub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   amountStars?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -993,12 +1051,14 @@ export type PaymentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   shkeeperAddress?: boolean
   shkeeperAmountCrypto?: boolean
   shkeeperReceivedCrypto?: boolean
+  antilopayLastCheckedAt?: boolean
   shkeeperLastCheckedAt?: boolean
   orderId?: boolean
   subscribeType?: boolean
   subscribePlan?: boolean
   amountUsd?: boolean
   amountRub?: boolean
+  receiptEmail?: boolean
   amountStars?: boolean
   status?: boolean
   paidAt?: boolean
@@ -1018,12 +1078,14 @@ export type PaymentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   shkeeperAddress?: boolean
   shkeeperAmountCrypto?: boolean
   shkeeperReceivedCrypto?: boolean
+  antilopayLastCheckedAt?: boolean
   shkeeperLastCheckedAt?: boolean
   orderId?: boolean
   subscribeType?: boolean
   subscribePlan?: boolean
   amountUsd?: boolean
   amountRub?: boolean
+  receiptEmail?: boolean
   amountStars?: boolean
   status?: boolean
   paidAt?: boolean
@@ -1043,12 +1105,14 @@ export type PaymentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   shkeeperAddress?: boolean
   shkeeperAmountCrypto?: boolean
   shkeeperReceivedCrypto?: boolean
+  antilopayLastCheckedAt?: boolean
   shkeeperLastCheckedAt?: boolean
   orderId?: boolean
   subscribeType?: boolean
   subscribePlan?: boolean
   amountUsd?: boolean
   amountRub?: boolean
+  receiptEmail?: boolean
   amountStars?: boolean
   status?: boolean
   paidAt?: boolean
@@ -1068,19 +1132,21 @@ export type PaymentSelectScalar = {
   shkeeperAddress?: boolean
   shkeeperAmountCrypto?: boolean
   shkeeperReceivedCrypto?: boolean
+  antilopayLastCheckedAt?: boolean
   shkeeperLastCheckedAt?: boolean
   orderId?: boolean
   subscribeType?: boolean
   subscribePlan?: boolean
   amountUsd?: boolean
   amountRub?: boolean
+  receiptEmail?: boolean
   amountStars?: boolean
   status?: boolean
   paidAt?: boolean
   createdAt?: boolean
 }
 
-export type PaymentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "provider" | "cryptoPayInvoiceId" | "antilopayPaymentId" | "telegramPaymentChargeId" | "shkeeperInvoiceId" | "shkeeperNetwork" | "shkeeperAddress" | "shkeeperAmountCrypto" | "shkeeperReceivedCrypto" | "shkeeperLastCheckedAt" | "orderId" | "subscribeType" | "subscribePlan" | "amountUsd" | "amountRub" | "amountStars" | "status" | "paidAt" | "createdAt", ExtArgs["result"]["payment"]>
+export type PaymentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "provider" | "cryptoPayInvoiceId" | "antilopayPaymentId" | "telegramPaymentChargeId" | "shkeeperInvoiceId" | "shkeeperNetwork" | "shkeeperAddress" | "shkeeperAmountCrypto" | "shkeeperReceivedCrypto" | "antilopayLastCheckedAt" | "shkeeperLastCheckedAt" | "orderId" | "subscribeType" | "subscribePlan" | "amountUsd" | "amountRub" | "receiptEmail" | "amountStars" | "status" | "paidAt" | "createdAt", ExtArgs["result"]["payment"]>
 export type PaymentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -1108,12 +1174,14 @@ export type $PaymentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     shkeeperAddress: string | null
     shkeeperAmountCrypto: string | null
     shkeeperReceivedCrypto: string | null
+    antilopayLastCheckedAt: Date | null
     shkeeperLastCheckedAt: Date | null
     orderId: string
     subscribeType: $Enums.SubscribeType
     subscribePlan: $Enums.SubscribePlan
     amountUsd: string | null
     amountRub: string | null
+    receiptEmail: string | null
     amountStars: number | null
     status: $Enums.PaymentStatus
     paidAt: Date | null
@@ -1553,12 +1621,14 @@ export interface PaymentFieldRefs {
   readonly shkeeperAddress: Prisma.FieldRef<"Payment", 'String'>
   readonly shkeeperAmountCrypto: Prisma.FieldRef<"Payment", 'String'>
   readonly shkeeperReceivedCrypto: Prisma.FieldRef<"Payment", 'String'>
+  readonly antilopayLastCheckedAt: Prisma.FieldRef<"Payment", 'DateTime'>
   readonly shkeeperLastCheckedAt: Prisma.FieldRef<"Payment", 'DateTime'>
   readonly orderId: Prisma.FieldRef<"Payment", 'String'>
   readonly subscribeType: Prisma.FieldRef<"Payment", 'SubscribeType'>
   readonly subscribePlan: Prisma.FieldRef<"Payment", 'SubscribePlan'>
   readonly amountUsd: Prisma.FieldRef<"Payment", 'String'>
   readonly amountRub: Prisma.FieldRef<"Payment", 'String'>
+  readonly receiptEmail: Prisma.FieldRef<"Payment", 'String'>
   readonly amountStars: Prisma.FieldRef<"Payment", 'Int'>
   readonly status: Prisma.FieldRef<"Payment", 'PaymentStatus'>
   readonly paidAt: Prisma.FieldRef<"Payment", 'DateTime'>

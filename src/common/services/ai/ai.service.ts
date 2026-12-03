@@ -27,6 +27,7 @@ import {
     isElevenLabsDubbingResultUrl,
 } from './providers';
 import { ProviderBalanceAlertService } from './jobs/provider-balance-alert.service';
+import { isProviderCapacityError } from './jobs/provider-capacity-retry';
 
 @Injectable()
 export class AiService {
@@ -77,6 +78,7 @@ export class AiService {
     async generate(
         toolId: AiToolId,
         input: AiGenerationInput,
+        telegramId?: string,
     ): Promise<AiGenerationResult> {
         const tool = getToolById(toolId);
         if (!tool) {
@@ -125,10 +127,19 @@ export class AiService {
                     );
             }
         } catch (error) {
-            this.providerBalanceAlert.notifyIfNeeded(
-                toolId,
-                error instanceof Error ? error.message : String(error),
-            );
+            if (telegramId) {
+                this.providerBalanceAlert.notifyGenerationFailure({
+                    toolId,
+                    telegramId,
+                    input,
+                    error,
+                });
+            } else {
+                this.providerBalanceAlert.notifyIfNeeded(
+                    toolId,
+                    error instanceof Error ? error.message : String(error),
+                );
+            }
             throw error;
         }
     }
@@ -136,6 +147,7 @@ export class AiService {
     async createJob(
         toolId: AiToolId,
         input: AiGenerationInput,
+        alert?: { telegramId: string; queueCapacityRetry?: boolean },
     ): Promise<AiJobCreateResult> {
         const tool = getToolById(toolId);
         if (!tool) {
@@ -180,10 +192,21 @@ export class AiService {
                     );
             }
         } catch (error) {
-            this.providerBalanceAlert.notifyIfNeeded(
-                toolId,
-                error instanceof Error ? error.message : String(error),
-            );
+            const message =
+                error instanceof Error ? error.message : String(error);
+            if (
+                alert &&
+                !(alert.queueCapacityRetry && isProviderCapacityError(message))
+            ) {
+                this.providerBalanceAlert.notifyGenerationFailure({
+                    toolId,
+                    telegramId: alert.telegramId,
+                    input,
+                    error,
+                });
+            } else {
+                this.providerBalanceAlert.notifyIfNeeded(toolId, message);
+            }
             throw error;
         }
     }
@@ -254,35 +277,63 @@ export class AiService {
     async generateViaAsyncJob(
         toolId: AiToolId,
         input: AiGenerationInput,
-        options?: { maxWaitMs?: number; pollIntervalMs?: number },
+        options?: {
+            maxWaitMs?: number;
+            pollIntervalMs?: number;
+            telegramId?: string;
+        },
     ): Promise<AiGenerationResult> {
         const maxWaitMs = options?.maxWaitMs ?? 180_000;
         const pollIntervalMs = options?.pollIntervalMs ?? 2_000;
 
-        const { providerJobId } = await this.createJob(toolId, input);
-        const deadline = Date.now() + maxWaitMs;
+        const { providerJobId } = await this.createJob(
+            toolId,
+            input,
+            options?.telegramId
+                ? { telegramId: options.telegramId }
+                : undefined,
+        );
+        try {
+            const deadline = Date.now() + maxWaitMs;
 
-        while (Date.now() < deadline) {
-            const status = await this.getJobStatus(toolId, providerJobId);
+            while (Date.now() < deadline) {
+                const status = await this.getJobStatus(toolId, providerJobId);
 
-            if (status.status === 'completed' && status.result) {
-                return this.resolveResultForDelivery(
-                    toolId,
-                    providerJobId,
-                    status.result,
+                if (status.status === 'completed' && status.result) {
+                    return await this.resolveResultForDelivery(
+                        toolId,
+                        providerJobId,
+                        status.result,
+                    );
+                }
+
+                if (status.status === 'failed') {
+                    const errorMessage =
+                        status.errorMessage ?? 'Генерация не удалась';
+                    throw new Error(errorMessage);
+                }
+
+                await new Promise((resolve) =>
+                    setTimeout(resolve, pollIntervalMs),
                 );
             }
 
-            if (status.status === 'failed') {
-                const errorMessage =
-                    status.errorMessage ?? 'Генерация не удалась';
-                this.providerBalanceAlert.notifyIfNeeded(toolId, errorMessage);
-                throw new Error(errorMessage);
+            throw new Error('Превышено время ожидания генерации');
+        } catch (error) {
+            if (options?.telegramId) {
+                this.providerBalanceAlert.notifyGenerationFailure({
+                    toolId,
+                    telegramId: options.telegramId,
+                    input,
+                    error,
+                });
+            } else {
+                this.providerBalanceAlert.notifyIfNeeded(
+                    toolId,
+                    error instanceof Error ? error.message : String(error),
+                );
             }
-
-            await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+            throw error;
         }
-
-        throw new Error('Превышено время ожидания генерации');
     }
 }

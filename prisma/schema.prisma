@@ -133,12 +133,14 @@ model Payment {
   shkeeperAddress          String?
   shkeeperAmountCrypto     String?
   shkeeperReceivedCrypto   String?
+  antilopayLastCheckedAt   DateTime?
   shkeeperLastCheckedAt    DateTime?
   orderId                  String          @unique
   subscribeType            SubscribeType
   subscribePlan            SubscribePlan
   amountUsd                String?
   amountRub                String?
+  receiptEmail             String?
   amountStars              Int?
   status                   PaymentStatus   @default(PENDING)
   paidAt                   DateTime?

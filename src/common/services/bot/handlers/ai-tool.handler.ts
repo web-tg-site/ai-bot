@@ -3825,7 +3825,11 @@ async function runGeneration(
         let tokensAlreadySettled = false;
 
         try {
-            generationResult = await deps.aiService.generate(toolId, input);
+            generationResult = await deps.aiService.generate(
+                toolId,
+                input,
+                ctx.from.id.toString(),
+            );
             actualCost = generationResult.actualTokenCost ?? tokenCost;
             if (
                 toolId === AiToolId.NANO_BANANA &&

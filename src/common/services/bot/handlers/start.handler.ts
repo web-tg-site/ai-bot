@@ -37,6 +37,16 @@ export const registerStartHandler = (
             return;
         }
 
+        const currentUsername = ctx.from.username ?? null;
+        if (user.telegramUsername !== currentUsername) {
+            await userModelService.updateUserByTelegramId(
+                ctx.from.id.toString(),
+                {
+                    telegramUsername: currentUsername,
+                },
+            );
+        }
+
         if (getStartPayload(ctx) === TECH_SUPPORT_START_PAYLOAD) {
             await enterTechSupport(ctx, userModelService);
             return;

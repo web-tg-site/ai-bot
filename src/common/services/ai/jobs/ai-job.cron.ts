@@ -470,10 +470,7 @@ export class AiJobCron {
         job: PendingJob,
         errorMessage: string,
     ) {
-        this.providerBalanceAlert.notifyIfNeeded(
-            job.toolId as AiToolId,
-            errorMessage,
-        );
+        this.notifyGenerationFailure(job, errorMessage);
 
         const i18n = getI18n(job.user.language);
         const userMessage = toUserFacingError(errorMessage, i18n);
@@ -523,6 +520,15 @@ export class AiJobCron {
                 : formattedError,
             { parse_mode: 'HTML' },
         );
+    }
+
+    private notifyGenerationFailure(job: PendingJob, error: string) {
+        this.providerBalanceAlert.notifyGenerationFailure({
+            toolId: job.toolId as AiToolId,
+            telegramId: job.user.telegramId,
+            input: job.inputJson,
+            error,
+        });
     }
 
     private async sendStaleReminders() {
@@ -604,6 +610,7 @@ export class AiJobCron {
             return;
         }
 
+        this.notifyGenerationFailure(job, errorMessage);
         if (job.notifyTelegram !== false) {
             const i18n = getI18n(job.user.language);
             await botService.sendMessage(job.user.telegramId, result.notice, {

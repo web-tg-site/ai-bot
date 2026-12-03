@@ -90,6 +90,7 @@ export class AiJobService {
         const submitted = await this.submitOrQueueCapacityRetry(
             params.toolId,
             input,
+            params.telegramId,
         );
 
         const deductResult = await this.tokenBillingService.commit(
@@ -159,6 +160,7 @@ export class AiJobService {
         const submitted = await this.submitOrQueueCapacityRetry(
             params.toolId,
             params.input,
+            params.telegramId,
         );
 
         const job = await this.prismaService.aiGenerationJob.create({
@@ -654,13 +656,18 @@ export class AiJobService {
     private async submitOrQueueCapacityRetry(
         toolId: AiToolId,
         input: AiGenerationInput,
+        telegramId: string,
     ): Promise<{
         providerJobId: string | null;
         providerRetryCount: number;
         providerRetryAt: Date | null;
     }> {
+        const retry = nextCapacityRetry(0);
         try {
-            const providerJob = await this.aiService.createJob(toolId, input);
+            const providerJob = await this.aiService.createJob(toolId, input, {
+                telegramId,
+                queueCapacityRetry: retry.action === 'retry',
+            });
             return {
                 providerJobId: providerJob.providerJobId,
                 providerRetryCount: 0,
@@ -669,7 +676,6 @@ export class AiJobService {
         } catch (error) {
             const message =
                 error instanceof Error ? error.message : String(error);
-            const retry = nextCapacityRetry(0);
             if (
                 !isProviderCapacityError(message) ||
                 retry.action === 'give_up'

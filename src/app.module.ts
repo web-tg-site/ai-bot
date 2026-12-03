@@ -21,6 +21,7 @@ import {
 import { AuthModule } from '@/common/auth';
 import { MiniAppModule } from '@/common/mini-app';
 import { ShkeeperModule } from '@/common/services/shkeeper';
+import { WebsitePaymentsController } from '@/common/controllers/website-payments.controller';
 import { ShkeeperController } from '@/common/controllers/shkeeper.controller';
 import { AntilopayModule } from '@/common/services/antilopay';
 import { TelegramStarsModule } from '@/common/services/telegram-stars';
@@ -53,6 +54,7 @@ import { PaymentCron } from '@/common/crons/payment';
         ApayVerificationController,
         AntilopayController,
         ShkeeperController,
+        WebsitePaymentsController,
     ],
     providers: [RedisService, BotService, SubscriptionCron, PaymentCron],
 })

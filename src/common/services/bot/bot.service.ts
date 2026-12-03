@@ -88,6 +88,22 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
         }
     }
 
+    async getPrivateChatUsername(telegramId: string): Promise<string | null> {
+        try {
+            const chat = await this.bot.telegram.getChat(Number(telegramId));
+            return chat.type === 'private' ? (chat.username ?? null) : null;
+        } catch (error) {
+            if (
+                error instanceof Error &&
+                'code' in error &&
+                (error.code === 400 || error.code === 403)
+            ) {
+                return null;
+            }
+            throw error;
+        }
+    }
+
     public async onApplicationBootstrap() {
         this.registerHandlers();
 
@@ -151,7 +167,20 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
         message: string,
         options?: ExtraReplyMessage,
     ) {
-        await this.bot.telegram.sendMessage(chatId, message, options);
+        return this.bot.telegram.sendMessage(chatId, message, options);
+    }
+
+    public async sendDocumentBuffer(
+        chatId: string,
+        buffer: Buffer,
+        filename: string,
+        replyToMessageId: number,
+    ) {
+        await this.bot.telegram.sendDocument(
+            chatId,
+            bufferToInputFile(buffer, filename),
+            { reply_parameters: { message_id: replyToMessageId } },
+        );
     }
 
     /**

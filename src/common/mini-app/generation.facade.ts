@@ -389,9 +389,9 @@ export class GenerationFacade {
             const generationResult = await this.aiService.generate(
                 effectiveToolId,
                 input,
+                params.telegramId,
             );
             const actualCost = generationResult.actualTokenCost ?? tokenCost;
-
             const serialized = this.serializeResult(generationResult);
             const resultUrl =
                 !isChatAssistantTool(effectiveToolId) ||
@@ -410,6 +410,7 @@ export class GenerationFacade {
                 },
                 generationResult,
             );
+
             const deduct = await this.tokenBillingService.commit(
                 params.telegramId,
                 actualCost,

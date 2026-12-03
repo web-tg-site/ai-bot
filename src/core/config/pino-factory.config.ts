@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 
 export const pinoFactoryConfig = (configService: ConfigService) => ({
     pinoHttp: {
+        redact: ['req.headers.authorization'],
         level: configService.get<string>('LOG_LEVEL', 'info'),
         transport:
             configService.get<string>('NODE_ENV') !== 'production'

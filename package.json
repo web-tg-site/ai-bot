@@ -22,7 +22,8 @@
         "seed": "prisma db seed",
         "prepare": "husky",
         "remove-build-data": "ts-node scripts/remove-data-from-build.ts",
-        "give_max_sub_yearn": "node scripts/give-max-sub-yearn.mjs"
+        "give_max_sub_yearn": "node scripts/give-max-sub-yearn.mjs",
+        "give_basic_sub_month": "node scripts/give-basic-sub-month.mjs"
     },
     "dependencies": {
         "@commitlint/cli": "^21.0.2",
