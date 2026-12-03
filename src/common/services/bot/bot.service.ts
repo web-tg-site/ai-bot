@@ -24,8 +24,6 @@ import {
     ModelFailoverService,
 } from '@/common/services/ai';
 import { RedisService } from '@/common/services/redis';
-import { ShkeeperService } from '@/common/services/shkeeper';
-import { AntilopayService } from '@/common/services/antilopay';
 import { TelegramStarsService } from '@/common/services/telegram-stars';
 import { bufferToInputFile } from './utils/download-telegram-file';
 import { deliverVideoBuffer } from './utils/media-delivery';
@@ -57,8 +55,6 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
         private readonly aiJobService: AiJobService,
         private readonly modelFailoverService: ModelFailoverService,
         private readonly redisService: RedisService,
-        private readonly shkeeperService: ShkeeperService,
-        private readonly antilopayService: AntilopayService,
         private readonly telegramStarsService: TelegramStarsService,
         private readonly elevenLabsVoicePreviewService: ElevenLabsVoicePreviewService,
     ) {
@@ -306,9 +302,6 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
             tokenBillingService: this.tokenBillingService,
             aiJobService: this.aiJobService,
             modelFailoverService: this.modelFailoverService,
-            shkeeperService: this.shkeeperService,
-            miniAppUrl: this.configService.get<string>('MINI_APP_URL')?.trim(),
-            antilopayService: this.antilopayService,
             telegramStarsService: this.telegramStarsService,
             elevenLabsVoicePreviewService: this.elevenLabsVoicePreviewService,
             redisService: this.redisService,

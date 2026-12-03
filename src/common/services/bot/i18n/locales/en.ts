@@ -56,8 +56,6 @@ export const en: I18nBundle = {
         privacyPolicy: 'Personal Data Processing Policy',
         userAgreement: 'User Agreement',
         refundPolicy: 'Refund Policy',
-        sbp: (amount) => `SBP ${amount} ₽`,
-        usdt: (amount) => `USDT ${amount} ₮`,
         stars: (amount) => `Stars ${amount} ⭐`,
     },
     settings: {
@@ -289,11 +287,7 @@ ${en.records.subTypeDescription[type]}
 Plan includes:
 ${getTariffIncludesText(type, plan, en)}
 
-Payment methods:
-💳 SBP (Russian cards)
-₮ USDT
-
-Choose a payment method below.`;
+Tap the button below to pay with Telegram Stars.`;
         },
     },
     freeSub: {
@@ -332,23 +326,6 @@ All platform AI tools are now available.
 Tap «Start» to begin.`,
     },
     payment: {
-        invoiceCreated: (amountUsd, tariffName, periodName) =>
-            `💳 <b>Subscription payment</b>
-
-Plan: ${tariffName}
-Period: ${periodName}
-Price: ${amountUsd} USD
-
-Open the app to choose your USDT network and see the exact transfer amount and address (SHKeeper).`,
-        invoiceCreatedRub: (amountRub, tariffName, periodName) =>
-            `💳 <b>Subscription payment</b>
-
-Plan: ${tariffName}
-Period: ${periodName}
-Amount: ${amountRub} ₽
-
-Tap the button below to open the payment page (card / SBP).
-Important: open the link in your phone browser (not via VPN).`,
         invoiceCreatedStars: (amountStars, tariffName, periodName) =>
             `⭐ <b>Subscription payment with Stars</b>
 
@@ -357,7 +334,6 @@ Period: ${periodName}
 Amount: ${amountStars} ⭐
 
 Tap «Pay» on the Telegram invoice to pay with Stars.`,
-        payButton: 'Pay',
         success: (tariffName, periodName, endsAt) =>
             `✅ <b>Payment received, subscription activated</b>
 
@@ -367,16 +343,8 @@ Valid until: ${endsAt}
 
 All platform AI tools are now available.`,
         error: 'Could not create a payment invoice. Please try again later or contact support.',
-        askEmail:
-            'To pay in rubles, send your email in one message.\nIt will be saved for future payments.',
-        emailInvalid:
-            'Invalid email. Example: name@example.com\nPlease send your email again.',
-        notConfigured:
-            'Crypto payments are temporarily unavailable. Please contact support.',
-        rubNotConfigured:
-            'Ruble payments are temporarily unavailable. You can pay with cryptocurrency using the USDT button for now.',
         starsNotConfigured:
-            'Stars payments are temporarily unavailable. Try USDT or SBP instead.',
+            'Stars payments are temporarily unavailable. Please try again later.',
     },
     support: {
         text: `💬 <b>${BOT_NAME} support</b>

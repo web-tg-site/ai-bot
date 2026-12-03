@@ -26,8 +26,6 @@ export type I18nBundle = {
         privacyPolicy: string;
         userAgreement: string;
         refundPolicy: string;
-        sbp: (amount: string) => string;
-        usdt: (amount: number) => string;
         stars: (amount: string) => string;
     };
     settings: {
@@ -134,32 +132,17 @@ export type I18nBundle = {
         refundPolicy: string;
     };
     payment: {
-        invoiceCreated: (
-            amountUsd: number,
-            tariffName: string,
-            periodName: string,
-        ) => string;
-        invoiceCreatedRub: (
-            amountRub: string,
-            tariffName: string,
-            periodName: string,
-        ) => string;
         invoiceCreatedStars: (
             amountStars: string,
             tariffName: string,
             periodName: string,
         ) => string;
-        payButton: string;
         success: (
             tariffName: string,
             periodName: string,
             endsAt: string,
         ) => string;
         error: string;
-        askEmail: string;
-        emailInvalid: string;
-        notConfigured: string;
-        rubNotConfigured: string;
         starsNotConfigured: string;
     };
     records: {

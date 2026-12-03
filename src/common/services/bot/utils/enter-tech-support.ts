@@ -22,7 +22,6 @@ export async function enterTechSupport(
 
     const session = getSession(ctx);
     session.pendingTechSupport = true;
-    session.pendingRubPayment = undefined;
 
     const user = await userModelService.getUserByTelegramId(
         ctx.from.id.toString(),

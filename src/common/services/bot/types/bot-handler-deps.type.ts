@@ -10,8 +10,6 @@ import {
     ElevenLabsVoicePreviewService,
     ModelFailoverService,
 } from '@/common/services/ai';
-import { ShkeeperService } from '@/common/services/shkeeper';
-import { AntilopayService } from '@/common/services/antilopay';
 import { TelegramStarsService } from '@/common/services/telegram-stars';
 import { RedisService } from '@/common/services/redis';
 
@@ -25,9 +23,6 @@ export type BotHandlerDeps = {
     tokenBillingService: TokenBillingService;
     aiJobService: AiJobService;
     modelFailoverService: ModelFailoverService;
-    shkeeperService: ShkeeperService;
-    miniAppUrl?: string;
-    antilopayService: AntilopayService;
     telegramStarsService: TelegramStarsService;
     elevenLabsVoicePreviewService: ElevenLabsVoicePreviewService;
     redisService: RedisService;

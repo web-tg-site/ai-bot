@@ -86,16 +86,10 @@ function getSubsFlowButtonLabels(): Set<string> {
 
                 const cost = SUB_PLAN_TO_COST[plan][type];
                 cachedSubsFlowButtonLabels.add(
-                    `${type} ${formatRub(cost.rub)} ₽ | ${cost.usdt} USDT`,
+                    `${type} ${formatRub(cost.stars)} ⭐`,
                 );
 
                 for (const i18n of ALL_LOCALES) {
-                    cachedSubsFlowButtonLabels.add(
-                        i18n.buttons.sbp(formatRub(cost.rub)),
-                    );
-                    cachedSubsFlowButtonLabels.add(
-                        i18n.buttons.usdt(cost.usdt),
-                    );
                     cachedSubsFlowButtonLabels.add(
                         i18n.buttons.stars(formatRub(cost.stars)),
                     );

@@ -56,8 +56,6 @@ export const ru: I18nBundle = {
         privacyPolicy: 'Политика обработки персональных данных',
         userAgreement: 'Пользовательское соглашение',
         refundPolicy: 'Политика возврата денежных средств',
-        sbp: (amount) => `СБП ${amount} ₽`,
-        usdt: (amount) => `USDT ${amount} ₮`,
         stars: (amount) => `Stars ${amount} ⭐`,
     },
     settings: {
@@ -291,11 +289,7 @@ ${ru.records.subTypeDescription[type]}
 В тариф входит:
 ${getTariffIncludesText(type, plan, ru)}
 
-Способы оплаты:
-💳 СБП (карты РФ)
-₮ USDT
-
-Выберите тип оплаты ниже.`;
+Нажмите кнопку ниже, чтобы оплатить Telegram Stars.`;
         },
     },
     freeSub: {
@@ -334,23 +328,6 @@ ${getTariffIncludesText(type, plan, ru)}
 Нажмите «Начать», чтобы перейти к работе.`,
     },
     payment: {
-        invoiceCreated: (amountUsd, tariffName, periodName) =>
-            `💳 <b>Оплата подписки</b>
-
-Тариф: ${tariffName}
-Период: ${periodName}
-Стоимость: ${amountUsd} USD
-
-Откройте приложение, чтобы выбрать сеть USDT и увидеть точную сумму и адрес перевода (SHKeeper).`,
-        invoiceCreatedRub: (amountRub, tariffName, periodName) =>
-            `💳 <b>Оплата подписки</b>
-
-Тариф: ${tariffName}
-Период: ${periodName}
-Сумма: ${amountRub} ₽
-
-Нажмите кнопку ниже — откроется страница оплаты (карта / СБП).
-Важно: откройте ссылку в браузере телефона (не через VPN).`,
         invoiceCreatedStars: (amountStars, tariffName, periodName) =>
             `⭐ <b>Оплата подписки Stars</b>
 
@@ -359,7 +336,6 @@ ${getTariffIncludesText(type, plan, ru)}
 Сумма: ${amountStars} ⭐
 
 Нажмите «Pay» в инвойсе Telegram, чтобы оплатить звёздами.`,
-        payButton: 'Оплатить',
         success: (tariffName, periodName, endsAt) =>
             `✅ <b>Оплата получена, подписка активирована</b>
 
@@ -369,16 +345,8 @@ ${getTariffIncludesText(type, plan, ru)}
 
 Доступ ко всем AI-инструментам платформы открыт.`,
         error: 'Не удалось создать счёт на оплату. Попробуйте позже или обратитесь в поддержку.',
-        askEmail:
-            'Для оплаты в рублях укажите ваш email одним сообщением.\nОн сохранится для следующих платежей.',
-        emailInvalid:
-            'Некорректный email. Пример: name@example.com\nОтправьте email ещё раз.',
-        notConfigured:
-            'Оплата криптовалютой временно недоступна. Обратитесь в поддержку.',
-        rubNotConfigured:
-            'Оплата в рублях временно недоступна. Пока вы можете оплатить криптовалютой через кнопку USDT.',
         starsNotConfigured:
-            'Оплата Stars временно недоступна. Попробуйте USDT или СБП.',
+            'Оплата Stars временно недоступна. Попробуйте позже.',
     },
     support: {
         text: `💬 <b>Поддержка ${BOT_NAME}</b>
