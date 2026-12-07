@@ -144,6 +144,7 @@ export const PaymentScalarFieldEnum = {
   provider: 'provider',
   cryptoPayInvoiceId: 'cryptoPayInvoiceId',
   antilopayPaymentId: 'antilopayPaymentId',
+  antilopayCheckoutUrl: 'antilopayCheckoutUrl',
   telegramPaymentChargeId: 'telegramPaymentChargeId',
   shkeeperInvoiceId: 'shkeeperInvoiceId',
   shkeeperNetwork: 'shkeeperNetwork',

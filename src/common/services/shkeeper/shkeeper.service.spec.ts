@@ -27,6 +27,7 @@ const basePayment = (): Payment => ({
     amountStars: null,
     cryptoPayInvoiceId: null,
     antilopayPaymentId: null,
+    antilopayCheckoutUrl: null,
     telegramPaymentChargeId: null,
     status: PaymentStatus.PENDING,
     paidAt: null,

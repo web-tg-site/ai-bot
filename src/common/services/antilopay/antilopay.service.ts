@@ -418,6 +418,10 @@ export class AntilopayService {
             throw new Error('Checkout session not found');
         }
 
+        if (payment.antilopayCheckoutUrl) {
+            return payment.antilopayCheckoutUrl;
+        }
+
         if (payment.antilopayPaymentId) {
             const check = await this.checkPaymentStatus(orderId);
             if (check?.payment_url) {
@@ -500,7 +504,10 @@ export class AntilopayService {
 
         await this.prismaService.payment.update({
             where: { id: payment.id },
-            data: { antilopayPaymentId: response.data.payment_id },
+            data: {
+                antilopayPaymentId: response.data.payment_id,
+                antilopayCheckoutUrl: response.data.payment_url,
+            },
         });
 
         this.logger.info(

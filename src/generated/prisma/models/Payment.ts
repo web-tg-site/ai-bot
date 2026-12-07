@@ -41,6 +41,7 @@ export type PaymentMinAggregateOutputType = {
   provider: $Enums.PaymentProvider | null
   cryptoPayInvoiceId: bigint | null
   antilopayPaymentId: string | null
+  antilopayCheckoutUrl: string | null
   telegramPaymentChargeId: string | null
   shkeeperInvoiceId: string | null
   shkeeperNetwork: string | null
@@ -67,6 +68,7 @@ export type PaymentMaxAggregateOutputType = {
   provider: $Enums.PaymentProvider | null
   cryptoPayInvoiceId: bigint | null
   antilopayPaymentId: string | null
+  antilopayCheckoutUrl: string | null
   telegramPaymentChargeId: string | null
   shkeeperInvoiceId: string | null
   shkeeperNetwork: string | null
@@ -93,6 +95,7 @@ export type PaymentCountAggregateOutputType = {
   provider: number
   cryptoPayInvoiceId: number
   antilopayPaymentId: number
+  antilopayCheckoutUrl: number
   telegramPaymentChargeId: number
   shkeeperInvoiceId: number
   shkeeperNetwork: number
@@ -131,6 +134,7 @@ export type PaymentMinAggregateInputType = {
   provider?: true
   cryptoPayInvoiceId?: true
   antilopayPaymentId?: true
+  antilopayCheckoutUrl?: true
   telegramPaymentChargeId?: true
   shkeeperInvoiceId?: true
   shkeeperNetwork?: true
@@ -157,6 +161,7 @@ export type PaymentMaxAggregateInputType = {
   provider?: true
   cryptoPayInvoiceId?: true
   antilopayPaymentId?: true
+  antilopayCheckoutUrl?: true
   telegramPaymentChargeId?: true
   shkeeperInvoiceId?: true
   shkeeperNetwork?: true
@@ -183,6 +188,7 @@ export type PaymentCountAggregateInputType = {
   provider?: true
   cryptoPayInvoiceId?: true
   antilopayPaymentId?: true
+  antilopayCheckoutUrl?: true
   telegramPaymentChargeId?: true
   shkeeperInvoiceId?: true
   shkeeperNetwork?: true
@@ -296,6 +302,7 @@ export type PaymentGroupByOutputType = {
   provider: $Enums.PaymentProvider
   cryptoPayInvoiceId: bigint | null
   antilopayPaymentId: string | null
+  antilopayCheckoutUrl: string | null
   telegramPaymentChargeId: string | null
   shkeeperInvoiceId: string | null
   shkeeperNetwork: string | null
@@ -345,6 +352,7 @@ export type PaymentWhereInput = {
   provider?: Prisma.EnumPaymentProviderFilter<"Payment"> | $Enums.PaymentProvider
   cryptoPayInvoiceId?: Prisma.BigIntNullableFilter<"Payment"> | bigint | number | null
   antilopayPaymentId?: Prisma.StringNullableFilter<"Payment"> | string | null
+  antilopayCheckoutUrl?: Prisma.StringNullableFilter<"Payment"> | string | null
   telegramPaymentChargeId?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperInvoiceId?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperNetwork?: Prisma.StringNullableFilter<"Payment"> | string | null
@@ -372,6 +380,7 @@ export type PaymentOrderByWithRelationInput = {
   provider?: Prisma.SortOrder
   cryptoPayInvoiceId?: Prisma.SortOrderInput | Prisma.SortOrder
   antilopayPaymentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  antilopayCheckoutUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   telegramPaymentChargeId?: Prisma.SortOrderInput | Prisma.SortOrder
   shkeeperInvoiceId?: Prisma.SortOrderInput | Prisma.SortOrder
   shkeeperNetwork?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -405,6 +414,7 @@ export type PaymentWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.PaymentWhereInput | Prisma.PaymentWhereInput[]
   userId?: Prisma.StringFilter<"Payment"> | string
   provider?: Prisma.EnumPaymentProviderFilter<"Payment"> | $Enums.PaymentProvider
+  antilopayCheckoutUrl?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperNetwork?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperAddress?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperAmountCrypto?: Prisma.StringNullableFilter<"Payment"> | string | null
@@ -429,6 +439,7 @@ export type PaymentOrderByWithAggregationInput = {
   provider?: Prisma.SortOrder
   cryptoPayInvoiceId?: Prisma.SortOrderInput | Prisma.SortOrder
   antilopayPaymentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  antilopayCheckoutUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   telegramPaymentChargeId?: Prisma.SortOrderInput | Prisma.SortOrder
   shkeeperInvoiceId?: Prisma.SortOrderInput | Prisma.SortOrder
   shkeeperNetwork?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -463,6 +474,7 @@ export type PaymentScalarWhereWithAggregatesInput = {
   provider?: Prisma.EnumPaymentProviderWithAggregatesFilter<"Payment"> | $Enums.PaymentProvider
   cryptoPayInvoiceId?: Prisma.BigIntNullableWithAggregatesFilter<"Payment"> | bigint | number | null
   antilopayPaymentId?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
+  antilopayCheckoutUrl?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
   telegramPaymentChargeId?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
   shkeeperInvoiceId?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
   shkeeperNetwork?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
@@ -488,6 +500,7 @@ export type PaymentCreateInput = {
   provider: $Enums.PaymentProvider
   cryptoPayInvoiceId?: bigint | number | null
   antilopayPaymentId?: string | null
+  antilopayCheckoutUrl?: string | null
   telegramPaymentChargeId?: string | null
   shkeeperInvoiceId?: string | null
   shkeeperNetwork?: string | null
@@ -515,6 +528,7 @@ export type PaymentUncheckedCreateInput = {
   provider: $Enums.PaymentProvider
   cryptoPayInvoiceId?: bigint | number | null
   antilopayPaymentId?: string | null
+  antilopayCheckoutUrl?: string | null
   telegramPaymentChargeId?: string | null
   shkeeperInvoiceId?: string | null
   shkeeperNetwork?: string | null
@@ -540,6 +554,7 @@ export type PaymentUpdateInput = {
   provider?: Prisma.EnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider
   cryptoPayInvoiceId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   antilopayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayCheckoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telegramPaymentChargeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperInvoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperNetwork?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -567,6 +582,7 @@ export type PaymentUncheckedUpdateInput = {
   provider?: Prisma.EnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider
   cryptoPayInvoiceId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   antilopayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayCheckoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telegramPaymentChargeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperInvoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperNetwork?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -593,6 +609,7 @@ export type PaymentCreateManyInput = {
   provider: $Enums.PaymentProvider
   cryptoPayInvoiceId?: bigint | number | null
   antilopayPaymentId?: string | null
+  antilopayCheckoutUrl?: string | null
   telegramPaymentChargeId?: string | null
   shkeeperInvoiceId?: string | null
   shkeeperNetwork?: string | null
@@ -618,6 +635,7 @@ export type PaymentUpdateManyMutationInput = {
   provider?: Prisma.EnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider
   cryptoPayInvoiceId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   antilopayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayCheckoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telegramPaymentChargeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperInvoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperNetwork?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -644,6 +662,7 @@ export type PaymentUncheckedUpdateManyInput = {
   provider?: Prisma.EnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider
   cryptoPayInvoiceId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   antilopayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayCheckoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telegramPaymentChargeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperInvoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperNetwork?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -680,6 +699,7 @@ export type PaymentCountOrderByAggregateInput = {
   provider?: Prisma.SortOrder
   cryptoPayInvoiceId?: Prisma.SortOrder
   antilopayPaymentId?: Prisma.SortOrder
+  antilopayCheckoutUrl?: Prisma.SortOrder
   telegramPaymentChargeId?: Prisma.SortOrder
   shkeeperInvoiceId?: Prisma.SortOrder
   shkeeperNetwork?: Prisma.SortOrder
@@ -711,6 +731,7 @@ export type PaymentMaxOrderByAggregateInput = {
   provider?: Prisma.SortOrder
   cryptoPayInvoiceId?: Prisma.SortOrder
   antilopayPaymentId?: Prisma.SortOrder
+  antilopayCheckoutUrl?: Prisma.SortOrder
   telegramPaymentChargeId?: Prisma.SortOrder
   shkeeperInvoiceId?: Prisma.SortOrder
   shkeeperNetwork?: Prisma.SortOrder
@@ -737,6 +758,7 @@ export type PaymentMinOrderByAggregateInput = {
   provider?: Prisma.SortOrder
   cryptoPayInvoiceId?: Prisma.SortOrder
   antilopayPaymentId?: Prisma.SortOrder
+  antilopayCheckoutUrl?: Prisma.SortOrder
   telegramPaymentChargeId?: Prisma.SortOrder
   shkeeperInvoiceId?: Prisma.SortOrder
   shkeeperNetwork?: Prisma.SortOrder
@@ -837,6 +859,7 @@ export type PaymentCreateWithoutUserInput = {
   provider: $Enums.PaymentProvider
   cryptoPayInvoiceId?: bigint | number | null
   antilopayPaymentId?: string | null
+  antilopayCheckoutUrl?: string | null
   telegramPaymentChargeId?: string | null
   shkeeperInvoiceId?: string | null
   shkeeperNetwork?: string | null
@@ -862,6 +885,7 @@ export type PaymentUncheckedCreateWithoutUserInput = {
   provider: $Enums.PaymentProvider
   cryptoPayInvoiceId?: bigint | number | null
   antilopayPaymentId?: string | null
+  antilopayCheckoutUrl?: string | null
   telegramPaymentChargeId?: string | null
   shkeeperInvoiceId?: string | null
   shkeeperNetwork?: string | null
@@ -917,6 +941,7 @@ export type PaymentScalarWhereInput = {
   provider?: Prisma.EnumPaymentProviderFilter<"Payment"> | $Enums.PaymentProvider
   cryptoPayInvoiceId?: Prisma.BigIntNullableFilter<"Payment"> | bigint | number | null
   antilopayPaymentId?: Prisma.StringNullableFilter<"Payment"> | string | null
+  antilopayCheckoutUrl?: Prisma.StringNullableFilter<"Payment"> | string | null
   telegramPaymentChargeId?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperInvoiceId?: Prisma.StringNullableFilter<"Payment"> | string | null
   shkeeperNetwork?: Prisma.StringNullableFilter<"Payment"> | string | null
@@ -942,6 +967,7 @@ export type PaymentCreateManyUserInput = {
   provider: $Enums.PaymentProvider
   cryptoPayInvoiceId?: bigint | number | null
   antilopayPaymentId?: string | null
+  antilopayCheckoutUrl?: string | null
   telegramPaymentChargeId?: string | null
   shkeeperInvoiceId?: string | null
   shkeeperNetwork?: string | null
@@ -967,6 +993,7 @@ export type PaymentUpdateWithoutUserInput = {
   provider?: Prisma.EnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider
   cryptoPayInvoiceId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   antilopayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayCheckoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telegramPaymentChargeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperInvoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperNetwork?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -992,6 +1019,7 @@ export type PaymentUncheckedUpdateWithoutUserInput = {
   provider?: Prisma.EnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider
   cryptoPayInvoiceId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   antilopayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayCheckoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telegramPaymentChargeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperInvoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperNetwork?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1017,6 +1045,7 @@ export type PaymentUncheckedUpdateManyWithoutUserInput = {
   provider?: Prisma.EnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider
   cryptoPayInvoiceId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   antilopayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  antilopayCheckoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telegramPaymentChargeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperInvoiceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shkeeperNetwork?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1045,6 +1074,7 @@ export type PaymentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   provider?: boolean
   cryptoPayInvoiceId?: boolean
   antilopayPaymentId?: boolean
+  antilopayCheckoutUrl?: boolean
   telegramPaymentChargeId?: boolean
   shkeeperInvoiceId?: boolean
   shkeeperNetwork?: boolean
@@ -1072,6 +1102,7 @@ export type PaymentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   provider?: boolean
   cryptoPayInvoiceId?: boolean
   antilopayPaymentId?: boolean
+  antilopayCheckoutUrl?: boolean
   telegramPaymentChargeId?: boolean
   shkeeperInvoiceId?: boolean
   shkeeperNetwork?: boolean
@@ -1099,6 +1130,7 @@ export type PaymentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   provider?: boolean
   cryptoPayInvoiceId?: boolean
   antilopayPaymentId?: boolean
+  antilopayCheckoutUrl?: boolean
   telegramPaymentChargeId?: boolean
   shkeeperInvoiceId?: boolean
   shkeeperNetwork?: boolean
@@ -1126,6 +1158,7 @@ export type PaymentSelectScalar = {
   provider?: boolean
   cryptoPayInvoiceId?: boolean
   antilopayPaymentId?: boolean
+  antilopayCheckoutUrl?: boolean
   telegramPaymentChargeId?: boolean
   shkeeperInvoiceId?: boolean
   shkeeperNetwork?: boolean
@@ -1146,7 +1179,7 @@ export type PaymentSelectScalar = {
   createdAt?: boolean
 }
 
-export type PaymentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "provider" | "cryptoPayInvoiceId" | "antilopayPaymentId" | "telegramPaymentChargeId" | "shkeeperInvoiceId" | "shkeeperNetwork" | "shkeeperAddress" | "shkeeperAmountCrypto" | "shkeeperReceivedCrypto" | "antilopayLastCheckedAt" | "shkeeperLastCheckedAt" | "orderId" | "subscribeType" | "subscribePlan" | "amountUsd" | "amountRub" | "receiptEmail" | "amountStars" | "status" | "paidAt" | "createdAt", ExtArgs["result"]["payment"]>
+export type PaymentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "provider" | "cryptoPayInvoiceId" | "antilopayPaymentId" | "antilopayCheckoutUrl" | "telegramPaymentChargeId" | "shkeeperInvoiceId" | "shkeeperNetwork" | "shkeeperAddress" | "shkeeperAmountCrypto" | "shkeeperReceivedCrypto" | "antilopayLastCheckedAt" | "shkeeperLastCheckedAt" | "orderId" | "subscribeType" | "subscribePlan" | "amountUsd" | "amountRub" | "receiptEmail" | "amountStars" | "status" | "paidAt" | "createdAt", ExtArgs["result"]["payment"]>
 export type PaymentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -1168,6 +1201,7 @@ export type $PaymentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     provider: $Enums.PaymentProvider
     cryptoPayInvoiceId: bigint | null
     antilopayPaymentId: string | null
+    antilopayCheckoutUrl: string | null
     telegramPaymentChargeId: string | null
     shkeeperInvoiceId: string | null
     shkeeperNetwork: string | null
@@ -1615,6 +1649,7 @@ export interface PaymentFieldRefs {
   readonly provider: Prisma.FieldRef<"Payment", 'PaymentProvider'>
   readonly cryptoPayInvoiceId: Prisma.FieldRef<"Payment", 'BigInt'>
   readonly antilopayPaymentId: Prisma.FieldRef<"Payment", 'String'>
+  readonly antilopayCheckoutUrl: Prisma.FieldRef<"Payment", 'String'>
   readonly telegramPaymentChargeId: Prisma.FieldRef<"Payment", 'String'>
   readonly shkeeperInvoiceId: Prisma.FieldRef<"Payment", 'String'>
   readonly shkeeperNetwork: Prisma.FieldRef<"Payment", 'String'>

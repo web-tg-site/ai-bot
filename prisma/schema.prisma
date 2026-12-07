@@ -127,6 +127,7 @@ model Payment {
   provider                 PaymentProvider
   cryptoPayInvoiceId       BigInt?         @unique
   antilopayPaymentId       String?         @unique
+  antilopayCheckoutUrl     String?
   telegramPaymentChargeId  String?         @unique
   shkeeperInvoiceId        String?         @unique
   shkeeperNetwork          String?
