@@ -1,10 +1,10 @@
 export const SUPPORT_DOCUMENT_URLS = {
     privacyPolicy:
-        'https://docs.google.com/document/d/1sRw7-MkYo_SoqeSJOFOYQzccq8O_no-O?usp=sharing&ouid=104945563170223870947&rtpof=true&sd=true',
+        'https://docs.google.com/document/d/1QJhCyuDMIX2byziv0sKdPtK1AcL6atB2/edit?usp=sharing&ouid=103508047984793413370&rtpof=true&sd=true',
     userAgreement:
-        'https://docs.google.com/document/d/1qOlS8jTUKMBUeDQ7z0AGU7RCV_cAc830?usp=sharing&ouid=104945563170223870947&rtpof=true&sd=true',
+        'https://docs.google.com/document/d/18meOR14WZiE3xEKuA-Y8ByaoHhXnuK60/edit?usp=sharing&ouid=103508047984793413370&rtpof=true&sd=true',
     refundPolicy:
-        'https://docs.google.com/document/d/1Vt0GgEPtXIDL54hxcNjT9iGlu_6ERFwT?usp=sharing&ouid=104945563170223870947&rtpof=true&sd=true',
+        'https://docs.google.com/document/d/1WHx7gXzQnh7fqIgOiv1dbRWZo5ZDL0Kx/edit?usp=sharing&ouid=103508047984793413370&rtpof=true&sd=true',
 } as const;
 
 export const SUPPORT_DOCUMENTS = [
