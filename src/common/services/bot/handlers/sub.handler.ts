@@ -1,6 +1,7 @@
 import { Telegraf } from 'telegraf';
 import {
     getChooseSubKeyboard,
+    getSubsPlanLabel,
     getSubsPlansKeyboard,
     getSubsTypesKeyboard,
 } from '../keyboards/subs.keyboard';
@@ -74,7 +75,7 @@ export const registerSubHandler = (
 
             const label = `${type} ${formatRub(SUB_PLAN_TO_COST[plan][type].stars)} ⭐`;
 
-            bot.hears(label, async (ctx) => {
+            bot.hears([getSubsPlanLabel(plan, type), label], async (ctx) => {
                 if (!ctx.from) return;
 
                 const user = await userModelService.getUserByTelegramId(

@@ -12,6 +12,11 @@ export const getChooseSubKeyboard = (i18n: I18nBundle) => {
     return Markup.keyboard([periods, [i18n.buttons.back]]).resize();
 };
 
+export function getSubsPlanLabel(plan: SubscribePlan, type: SubscribeType) {
+    const { rub, usdt, stars } = SUB_PLAN_TO_COST[plan][type];
+    return `${type} ${formatRub(rub)} ₽ | ${formatRub(usdt)} USDT | ${formatRub(stars)} ⭐`;
+}
+
 export const getSubsPlansKeyboard = (i18n: I18nBundle, plan: SubscribePlan) => {
     const keyboard: string[][] = [];
     const cost = SUB_PLAN_TO_COST[plan];
@@ -23,7 +28,7 @@ export const getSubsPlansKeyboard = (i18n: I18nBundle, plan: SubscribePlan) => {
         )
             continue;
 
-        keyboard.push([`${type} ${formatRub(cost[type].stars)} ⭐`]);
+        keyboard.push([getSubsPlanLabel(plan, type)]);
     }
 
     keyboard.push([i18n.buttons.back]);

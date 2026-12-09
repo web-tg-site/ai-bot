@@ -1,5 +1,6 @@
 import { SubscribePlan, SubscribeType } from '@/generated/prisma/enums';
 import { SUB_PLAN_TO_COST } from '../records';
+import { getSubsPlanLabel } from '../keyboards/subs.keyboard';
 import { formatRub } from '../utils';
 import { I18nBundle } from './types';
 import { ru } from './locales/ru';
@@ -88,6 +89,8 @@ function getSubsFlowButtonLabels(): Set<string> {
                 cachedSubsFlowButtonLabels.add(
                     `${type} ${formatRub(cost.stars)} ⭐`,
                 );
+
+                cachedSubsFlowButtonLabels.add(getSubsPlanLabel(plan, type));
 
                 for (const i18n of ALL_LOCALES) {
                     cachedSubsFlowButtonLabels.add(
