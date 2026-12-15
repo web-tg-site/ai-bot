@@ -859,6 +859,24 @@ export function toUserFacingError(
         return i18n.aiResult.insufficientTokens;
     }
 
+    if (
+        /\b(?:invalid_audio_format|audio_decode_failed|unsupported_audio_format)\b|(?:failed to decode|unsupported|invalid) audio (?:file|format)/i.test(
+            stripped,
+        )
+    ) {
+        return isRussianI18n(i18n)
+            ? 'Не удалось прочитать аудио. Сохраните запись заново в MP3 или WAV и прикрепите её ещё раз.'
+            : 'Could not read the audio. Re-export it as MP3 or WAV and attach it again.';
+    }
+
+    if (
+        /\b(?:face_not_detected|no_face_detected|face_detection_failed)\b|could not detect a face|no detectable face/i.test(
+            stripped,
+        )
+    ) {
+        return localizeActionableProviderDetail('No face detected', i18n);
+    }
+
     if (isProviderCapacityError(stripped)) {
         return i18n.aiResult.errorByCode[BotErrorCode.CONFIG];
     }

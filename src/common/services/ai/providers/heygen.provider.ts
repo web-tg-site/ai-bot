@@ -1,3 +1,4 @@
+import { normalizeUploadMime } from '@/common/utils/normalize-upload-mime';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
@@ -90,10 +91,9 @@ export class HeyGenProvider {
         _toolId: AiToolId,
         input: AiGenerationInput,
     ): Promise<AiJobCreateResult> {
-        const image = input.files?.find((file) =>
-            file.mimeType.startsWith('image/'),
-        );
-        const audio = input.files?.find(
+        const files = input.files?.map(normalizeUploadMime);
+        const image = files?.find((file) => file.mimeType.startsWith('image/'));
+        const audio = files?.find(
             (file) =>
                 file.mimeType.startsWith('audio/') ||
                 file.mimeType === 'application/ogg',
@@ -187,10 +187,7 @@ export class HeyGenProvider {
             );
         }
 
-        const assetId = await this.uploadImageAsset(
-            image.buffer,
-            image.mimeType,
-        );
+        const assetId = await this.uploadAsset(image.buffer, image.mimeType);
         const voiceId = this.resolveVoiceId(input, undefined);
 
         const body: Record<string, unknown> = {
@@ -207,32 +204,15 @@ export class HeyGenProvider {
 
         await this.applySpeech(body, speechScript, audio, voiceId, true);
 
-        try {
-            const response = await this.post<{ data: { video_id: string } }>(
-                '/v3/videos',
-                body,
-            );
+        const response = await this.post<{ data: { video_id: string } }>(
+            '/v3/videos',
+            body,
+        );
 
-            return {
-                providerJobId: response.data.video_id,
-                estimatedTokenCost: 0,
-            };
-        } catch (error) {
-            const message =
-                error instanceof Error ? error.message : String(error);
-            if (
-                /extra inputs? are not permitted|invalid_parameter|invalid parameter/i.test(
-                    message,
-                )
-            ) {
-                // Image/talking-photo path: HeyGen often returns a generic
-                // invalid_parameter when the face is unreadable (blurry/dark).
-                throw new Error(
-                    'Не удалось разобрать лицо на фото. Нужен чёткий портрет анфас: без сильного размытия, с хорошим светом и хорошо видимым лицом. Также проверьте голос в настройках.',
-                );
-            }
-            throw error;
-        }
+        return {
+            providerJobId: response.data.video_id,
+            estimatedTokenCost: 0,
+        };
     }
 
     /** Spoken text only — never the attachment @image / @file manifesto. */
@@ -248,9 +228,11 @@ export class HeyGenProvider {
         requireVoiceIfNoAudio: boolean,
     ) {
         if (audio) {
-            const audioAssetId = await this.uploadImageAsset(
+            const audioAssetId = await this.uploadAsset(
                 audio.buffer,
-                audio.mimeType || 'audio/mpeg',
+                /^audio\/(?:x-)?mp3$/i.test(audio.mimeType)
+                    ? 'audio/mpeg'
+                    : audio.mimeType,
             );
             // CreateVideoFromImage / CreateVideoFromAvatar expect top-level
             // audio_asset_id — nested `voice` is rejected as extra input.
@@ -297,6 +279,10 @@ export class HeyGenProvider {
         }
 
         if (resolved.status === 'failed') {
+            this.logger.warn(
+                { providerJobId, reason: resolved.errorMessage },
+                'HeyGen video generation failed',
+            );
             return {
                 status: 'failed',
                 errorMessage:
@@ -531,7 +517,7 @@ export class HeyGenProvider {
         };
     }
 
-    private async uploadImageAsset(
+    private async uploadAsset(
         buffer: Buffer,
         mimeType: string,
     ): Promise<string> {

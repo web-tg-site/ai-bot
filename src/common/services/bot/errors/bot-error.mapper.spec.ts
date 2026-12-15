@@ -146,6 +146,15 @@ describe('bot-error.mapper', () => {
             ).toMatch(/прочитать вложение|двух фото/i);
         });
 
+        it('distinguishes audio decoding and face detection failures', () => {
+            expect(toUserFacingError('AUDIO_DECODE_FAILED', ru)).toContain(
+                'MP3',
+            );
+            expect(toUserFacingError('FACE_NOT_DETECTED', ru)).toContain(
+                'лицо',
+            );
+        });
+
         it('localizes HeyGen invalid parameter and missing voice', () => {
             expect(
                 toUserFacingError(
