@@ -10,8 +10,8 @@ it.each(['application/octet-stream', 'audio/mp3', 'audio/mpeg'])(
                 unknown,
                 [string, unknown, { headers: Record<string, string> }]
             >()
-            .mockReturnValueOnce(of({ data: { data: { id: 'photo' } } }))
-            .mockReturnValueOnce(of({ data: { data: { id: 'speech' } } }))
+            .mockReturnValueOnce(of({ data: { data: { asset_id: 'photo' } } }))
+            .mockReturnValueOnce(of({ data: { data: { asset_id: 'speech' } } }))
             .mockReturnValueOnce(of({ data: { data: { video_id: 'video' } } }));
         const provider = new HeyGenProvider(
             { post } as never,
@@ -30,10 +30,21 @@ it.each(['application/octet-stream', 'audio/mp3', 'audio/mpeg'])(
             ],
         });
         expect(result.providerJobId).toBe('video');
-        expect(post.mock.calls[1][1]).toBe(buffer);
-        expect(post.mock.calls[1][2].headers['Content-Type']).toBe(
-            'audio/mpeg',
-        );
+        for (const [index, type, name, content] of [
+            [0, 'image/jpeg', 'asset.jpeg', 'photo'],
+            [1, 'audio/mpeg', 'asset.mp3', 'audio'],
+        ] as const) {
+            const [url, form, config] = post.mock.calls[index];
+            expect(url).toBe('https://api.heygen.com/v3/assets');
+            expect(config.headers).toEqual({ 'X-Api-Key': 'test' });
+            if (!(form instanceof FormData))
+                throw new Error('Expected multipart upload');
+            const file = form.get('file');
+            if (!(file instanceof Blob)) throw new Error('Expected a file');
+            expect(file).toMatchObject({ name, type });
+            expect(await file.text()).toBe(content);
+        }
+        expect(post.mock.calls[2][0]).toBe('https://api.heygen.com/v3/videos');
         const body = post.mock.calls[2][1];
         expect(body).toMatchObject({
             type: 'image',

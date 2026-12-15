@@ -10,23 +10,27 @@ const imgRes = await fetch(
 );
 const imgBuf = Buffer.from(await imgRes.arrayBuffer());
 
-const upload = await fetch('https://upload.heygen.com/v1/asset', {
+const form = new FormData();
+form.append('file', new Blob([imgBuf], { type: 'image/jpeg' }), 'photo.jpg');
+const upload = await fetch('https://api.heygen.com/v3/assets', {
     method: 'POST',
-    headers: { 'X-Api-Key': key, 'Content-Type': 'image/jpeg' },
-    body: imgBuf,
+    headers: { 'X-Api-Key': key },
+    body: form,
 });
 const uploadJson = await upload.json();
-console.log('upload', upload.status, uploadJson.data?.image_key);
+console.log('upload', upload.status, uploadJson.data?.asset_id);
+if (!upload.ok || !uploadJson.data?.asset_id) throw new Error('Upload failed');
 
-const gen = await fetch('https://api.heygen.com/v2/video/av4/generate', {
+const gen = await fetch('https://api.heygen.com/v3/videos', {
     method: 'POST',
     headers: { 'X-Api-Key': key, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-        image_key: uploadJson.data.image_key,
-        video_title: 'Talking photo test',
+        type: 'image',
+        image: { type: 'asset_id', asset_id: uploadJson.data.asset_id },
+        title: 'Talking photo test',
         script: 'Hello, this is a test talking photo.',
         voice_id: '37832e32d4f7475ab7a1cb0db8e5dd66',
-        video_orientation: 'portrait',
+        aspect_ratio: '9:16',
     }),
 });
 const genJson = await gen.json();
@@ -35,7 +39,7 @@ console.log('generate', gen.status, JSON.stringify(genJson).slice(0, 600));
 if (genJson.data?.video_id) {
     await new Promise((r) => setTimeout(r, 15000));
     const status = await fetch(
-        `https://api.heygen.com/v1/video_status.get?video_id=${genJson.data.video_id}`,
+        `https://api.heygen.com/v3/videos/${genJson.data.video_id}`,
         {
             headers: { 'X-Api-Key': key },
         },

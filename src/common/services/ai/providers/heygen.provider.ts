@@ -69,7 +69,6 @@ export class HeyGenProvider {
     private readonly avatarIdOverride?: string;
     private readonly voiceIdOverride?: string;
     private readonly baseUrl = 'https://api.heygen.com';
-    private readonly uploadUrl = 'https://upload.heygen.com';
     private readonly cacheTtlMs = 60 * 60 * 1000;
 
     private voicesCache: ListCache<HeyGenVoiceOption> | null = null;
@@ -521,29 +520,32 @@ export class HeyGenProvider {
         buffer: Buffer,
         mimeType: string,
     ): Promise<string> {
+        this.ensureApiKey();
+        const ext =
+            mimeType === 'audio/mpeg'
+                ? 'mp3'
+                : mimeType.startsWith('audio/') && mimeType.includes('wav')
+                  ? 'wav'
+                  : mimeType.split('/')[1];
+        const form = new FormData();
+        form.append(
+            'file',
+            new Blob([new Uint8Array(buffer)], { type: mimeType }),
+            'asset.' + ext,
+        );
         try {
             const response = await firstValueFrom(
                 this.httpService.post<{
-                    data?: {
-                        image_key?: string;
-                        id?: string;
-                        asset_id?: string;
-                    };
-                }>(`${this.uploadUrl}/v1/asset`, buffer, {
-                    headers: {
-                        'X-Api-Key': this.apiKey,
-                        'Content-Type': mimeType || 'image/jpeg',
-                    },
+                    data?: { asset_id?: string };
+                }>(`${this.baseUrl}/v3/assets`, form, {
+                    headers: { 'X-Api-Key': this.apiKey },
                     timeout: 120000,
                     maxBodyLength: Infinity,
                     maxContentLength: Infinity,
                 }),
             );
 
-            const assetId =
-                response.data?.data?.asset_id ??
-                response.data?.data?.id ??
-                response.data?.data?.image_key;
+            const assetId = response.data?.data?.asset_id;
             if (!assetId) {
                 throw new Error('HeyGen did not return asset id after upload');
             }
