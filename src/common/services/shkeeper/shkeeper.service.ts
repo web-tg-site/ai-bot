@@ -421,9 +421,15 @@ export class ShkeeperService {
                 payments.slice(start, start + 5).map(async ({ orderId }) => {
                     try {
                         results.push(await this.reconcilePayment(orderId));
-                    } catch {
+                    } catch (error: unknown) {
                         this.logger.warn(
-                            { orderId },
+                            {
+                                orderId,
+                                err:
+                                    error instanceof Error
+                                        ? error.message
+                                        : String(error),
+                            },
                             'SHKeeper reconciliation failed; will retry',
                         );
                     } finally {
