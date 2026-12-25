@@ -204,14 +204,19 @@ export class TelegramStarsService {
 
             const now = new Date();
 
-            await tx.payment.update({
-                where: { id: payment.id },
+            // Conditional update: a duplicate Telegram update racing this one
+            // must not grant the subscription twice.
+            const marked = await tx.payment.updateMany({
+                where: { id: payment.id, status: { not: PaymentStatus.PAID } },
                 data: {
                     status: PaymentStatus.PAID,
                     paidAt: now,
                     telegramPaymentChargeId: telegramPaymentChargeId || null,
                 },
             });
+            if (marked.count === 0) {
+                return { status: 'already_paid' as const };
+            }
 
             const { subscriptionEndsAt } =
                 await this.userModelService.activatePaidSubscriptionInTransaction(

@@ -91,6 +91,13 @@ export class AiJobCron {
             if (stuckJobs.length > 0) {
                 const botService = this.getBotService();
                 for (const job of stuckJobs) {
+                    if (
+                        this.deliveringJobIds.has(job.id) ||
+                        this.fallbackJobIds.has(job.id) ||
+                        this.resubmittingJobIds.has(job.id)
+                    ) {
+                        continue;
+                    }
                     const i18n = getI18n(job.user.language);
                     const timeoutMessage =
                         i18n.aiResult.errorByCode[11] ??
@@ -325,7 +332,7 @@ export class AiJobCron {
             const delivery = archived ? { ...resolved, ...archived } : resolved;
 
             // Persist URL first so mini-app polling is not blocked by Telegram delivery.
-            await this.aiJobService.updateJobStatus(
+            const completed = await this.aiJobService.updateJobStatus(
                 job.id,
                 JobStatus.COMPLETED,
                 {
@@ -333,6 +340,10 @@ export class AiJobCron {
                     resultJson: resultJson ?? undefined,
                 },
             );
+            if (!completed) {
+                // Timed out and refunded meanwhile: do not deliver twice.
+                return;
+            }
 
             if (job.notifyTelegram === false) {
                 return;
@@ -494,13 +505,16 @@ export class AiJobCron {
                       .replace(/<\/?b>/g, '')
                 : undefined;
 
-        await this.aiJobService.failJobWithRefund({
+        const failed = await this.aiJobService.failJobWithRefund({
             jobId: job.id,
             telegramId: job.user.telegramId,
             tokenCost: job.tokenCost,
             errorMessage: userMessage,
             refundNote,
         });
+        if (!failed) {
+            return;
+        }
 
         if (job.notifyTelegram === false) {
             return;

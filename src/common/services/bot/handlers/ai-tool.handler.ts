@@ -3815,6 +3815,19 @@ async function runGeneration(
             }
         }
 
+        // Reserve before the paid provider call so parallel messages can not
+        // all run on a balance that only covers one of them.
+        const reservation = await deps.tokenBillingService.reserve(
+            ctx.from.id.toString(),
+            tokenCost,
+        );
+        if (!reservation.success) {
+            await ctx.reply(i18n.aiResult.insufficientTokens, {
+                parse_mode: 'HTML',
+            });
+            return;
+        }
+
         const statusMessage = await ctx.reply(i18n.aiResult.generating);
         statusMessageId = statusMessage.message_id;
 
@@ -3830,7 +3843,13 @@ async function runGeneration(
                 input,
                 ctx.from.id.toString(),
             );
-            actualCost = generationResult.actualTokenCost ?? tokenCost;
+            const settled = await deps.tokenBillingService.settle(
+                ctx.from.id.toString(),
+                tokenCost,
+                generationResult.actualTokenCost ?? tokenCost,
+            );
+            actualCost = settled.charged;
+            tokensAlreadySettled = true;
             if (
                 toolId === AiToolId.NANO_BANANA &&
                 generationResult.googleInteractionId &&
@@ -3840,6 +3859,16 @@ async function runGeneration(
                     generationResult.googleInteractionId;
             }
         } catch (error) {
+            if (!generationResult) {
+                // Provider failed: return the reservation; failover charges
+                // the fallback model on its own (alreadyCharged: 0).
+                await deps.tokenBillingService.refund(
+                    ctx.from.id.toString(),
+                    tokenCost,
+                );
+            } else {
+                throw error;
+            }
             const message =
                 error instanceof Error ? error.message : String(error);
             if (

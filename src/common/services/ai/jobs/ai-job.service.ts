@@ -79,26 +79,29 @@ export class AiJobService {
             apiframeAction: input.apiframeAction,
         });
 
-        const balanceCheck = await this.tokenBillingService.checkBalance(
-            params.telegramId,
-            tokenCost,
-        );
-        if (!balanceCheck.allowed) {
-            throw new Error('INSUFFICIENT_TOKENS');
-        }
-
-        const submitted = await this.submitOrQueueCapacityRetry(
-            params.toolId,
-            input,
-            params.telegramId,
-        );
-
-        const deductResult = await this.tokenBillingService.commit(
+        // Reserve tokens before the paid provider call. Charging afterwards let
+        // parallel requests on one balance all reach the provider while only
+        // one of them was paid for.
+        const deductResult = await this.tokenBillingService.reserve(
             params.telegramId,
             tokenCost,
         );
         if (!deductResult.success) {
             throw new Error('INSUFFICIENT_TOKENS');
+        }
+
+        let submitted: Awaited<
+            ReturnType<AiJobService['submitOrQueueCapacityRetry']>
+        >;
+        try {
+            submitted = await this.submitOrQueueCapacityRetry(
+                params.toolId,
+                input,
+                params.telegramId,
+            );
+        } catch (error) {
+            await this.tokenBillingService.refund(params.telegramId, tokenCost);
+            throw error;
         }
 
         let job: Awaited<
@@ -459,25 +462,16 @@ export class AiJobService {
             return [];
         }
 
-        await this.prismaService.aiGenerationJob.updateMany({
-            where: { id: { in: stuck.map((job) => job.id) } },
-            data: {
-                status: JobStatus.FAILED,
-                errorMessage: params.errorMessage,
-            },
-        });
-
-        for (const job of stuck) {
-            await this.stripInputFiles(job.id);
-        }
-
+        // Do not flip statuses here: the caller fails each job through
+        // failJobWithRefund, whose guarded transition makes sure a job that
+        // completed meanwhile is neither failed nor refunded.
         this.logger.warn(
             {
                 count: stuck.length,
                 jobIds: stuck.map((j) => j.id),
                 toolIds: stuck.map((j) => j.toolId),
             },
-            'AI jobs auto-failed due to max age',
+            'AI jobs exceeded max age — failing with refund',
         );
 
         return stuck;
@@ -532,6 +526,11 @@ export class AiJobService {
         });
     }
 
+    /**
+     * Move a job to a new status only from a state that allows it, in one
+     * conditional UPDATE. Returns false when another worker already moved the
+     * job (completed, failed, refunded), so callers must not act on it again.
+     */
     async updateJobStatus(
         jobId: string,
         status: JobStatus,
@@ -541,9 +540,10 @@ export class AiJobService {
             errorMessage?: string;
         },
         options?: { skipFileStrip?: boolean },
-    ) {
-        await this.prismaService.aiGenerationJob.update({
-            where: { id: jobId },
+    ): Promise<boolean> {
+        const allowedFrom = AiJobService.allowedFromStatuses(status);
+        const result = await this.prismaService.aiGenerationJob.updateMany({
+            where: { id: jobId, status: { in: allowedFrom } },
             data: {
                 status,
                 resultUrl: data?.resultUrl,
@@ -554,12 +554,27 @@ export class AiJobService {
             },
         });
 
+        if (result.count === 0) {
+            this.logger.warn(
+                { jobId, status },
+                'Job status transition skipped: job is no longer active',
+            );
+            return false;
+        }
+
         if (
             !options?.skipFileStrip &&
             (status === JobStatus.COMPLETED || status === JobStatus.FAILED)
         ) {
             await this.stripInputFilesSafely(jobId);
         }
+        return true;
+    }
+
+    private static allowedFromStatuses(status: JobStatus): JobStatus[] {
+        return status === JobStatus.PROCESSING
+            ? [JobStatus.PENDING]
+            : [JobStatus.PENDING, JobStatus.PROCESSING];
     }
 
     async scheduleCapacityRetry(jobId: string, retryCount: number) {
@@ -705,12 +720,16 @@ export class AiJobService {
         // Mark failed before touching the heavy input JSON. JPEG / duration
         // rejects always carry the original photo or video, and rewriting that
         // row used to throw before the refund ran.
-        await this.updateJobStatus(
+        const transitioned = await this.updateJobStatus(
             params.jobId,
             JobStatus.FAILED,
             { errorMessage: params.errorMessage },
             { skipFileStrip: true },
         );
+        if (!transitioned) {
+            // Already completed or failed (and refunded) by another path.
+            return false;
+        }
 
         if (params.tokenCost > 0) {
             await this.tokenBillingService.refund(
@@ -742,6 +761,7 @@ export class AiJobService {
         }
 
         await this.stripInputFilesSafely(params.jobId);
+        return true;
     }
 
     private async stripInputFilesSafely(jobId: string) {

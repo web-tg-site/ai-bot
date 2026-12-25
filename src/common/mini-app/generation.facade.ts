@@ -385,13 +385,33 @@ export class GenerationFacade {
             }
         }
 
+        // Reserve before the paid provider call so parallel requests can not
+        // all run on a balance that only covers one of them.
+        const reservation = await this.tokenBillingService.reserve(
+            params.telegramId,
+            tokenCost,
+        );
+        if (!reservation.success) {
+            throw new HttpException(
+                { error: 'INSUFFICIENT_TOKENS' },
+                HttpStatus.PAYMENT_REQUIRED,
+            );
+        }
+        let reservationOpen = true;
+
         try {
             const generationResult = await this.aiService.generate(
                 effectiveToolId,
                 input,
                 params.telegramId,
             );
-            const actualCost = generationResult.actualTokenCost ?? tokenCost;
+            reservationOpen = false;
+            const settled = await this.tokenBillingService.settle(
+                params.telegramId,
+                tokenCost,
+                generationResult.actualTokenCost ?? tokenCost,
+            );
+            const actualCost = settled.charged;
             const serialized = this.serializeResult(generationResult);
             const resultUrl =
                 !isChatAssistantTool(effectiveToolId) ||
@@ -410,18 +430,6 @@ export class GenerationFacade {
                 },
                 generationResult,
             );
-
-            const deduct = await this.tokenBillingService.commit(
-                params.telegramId,
-                actualCost,
-            );
-
-            if (!deduct.success) {
-                throw new HttpException(
-                    { error: 'INSUFFICIENT_TOKENS' },
-                    HttpStatus.PAYMENT_REQUIRED,
-                );
-            }
 
             let jobId: string | undefined;
 
@@ -497,13 +505,23 @@ export class GenerationFacade {
                 mode: 'sync',
                 result: serialized,
                 tokenCost: actualCost,
-                tokenLeft: deduct.balance ?? 0,
+                tokenLeft: settled.balance ?? 0,
                 conversationId,
                 jobId,
                 toolId: effectiveToolId,
             };
         } catch (error) {
-            if (error instanceof HttpException) {
+            if (reservationOpen) {
+                // Provider failed: return the reservation before any failover,
+                // which charges the fallback model on its own.
+                await this.tokenBillingService.refund(
+                    params.telegramId,
+                    tokenCost,
+                );
+            }
+            if (error instanceof HttpException || !reservationOpen) {
+                // !reservationOpen: the model already answered and was paid
+                // for; a failover here would charge the user a second time.
                 throw error;
             }
             const message =
