@@ -25,6 +25,7 @@ import {
     IsEnum,
     IsIn,
     IsNumberString,
+    IsObject,
     IsOptional,
     IsString,
     MaxLength,
@@ -57,6 +58,11 @@ import {
 } from '@/common/services/ai/job-media-resolver.service';
 import { ElevenLabsVoicePreviewService } from '@/common/services/elevenlabs-voice-preview';
 import { GenerationFacade } from './generation.facade';
+import {
+    SAVED_VOICE_PROVIDER,
+    SAVED_VOICES_LIMIT,
+    sanitizeVoiceMeta,
+} from './saved-voice-meta';
 import { ModuleRef } from '@nestjs/core';
 import { BotService } from '@/common/services/bot';
 import { AiJobService } from '@/common/services/ai/jobs/ai-job.service';
@@ -340,6 +346,22 @@ class SavedPromptBodyDto {
     @IsOptional()
     @IsString()
     toolId?: string;
+}
+
+class SavedVoiceBodyDto {
+    @IsString()
+    @MinLength(1)
+    @MaxLength(128)
+    voiceId!: string;
+
+    @IsString()
+    @MinLength(1)
+    @MaxLength(200)
+    name!: string;
+
+    @IsOptional()
+    @IsObject()
+    meta?: Record<string, unknown>;
 }
 
 class SendPromptBodyDto {
@@ -935,6 +957,88 @@ export class AiController {
                 HttpStatus.BAD_GATEWAY,
             );
         }
+    }
+
+    @Get('saved-voices')
+    async listSavedVoices(@CurrentUser() current: CurrentUserPayload) {
+        const items = await this.prismaService.savedVoice.findMany({
+            where: { userId: current.id, provider: SAVED_VOICE_PROVIDER },
+            orderBy: { createdAt: 'desc' },
+            take: SAVED_VOICES_LIMIT,
+            select: { voiceId: true, name: true, meta: true, createdAt: true },
+        });
+        return { items };
+    }
+
+    @Post('saved-voices')
+    async saveVoice(
+        @CurrentUser() current: CurrentUserPayload,
+        @Body() body: SavedVoiceBodyDto,
+    ) {
+        const voiceId = body.voiceId.trim();
+        const name = body.name.trim();
+        if (!voiceId || !name) {
+            throw new HttpException(
+                { error: 'Нужно указать голос' },
+                HttpStatus.BAD_REQUEST,
+            );
+        }
+
+        const meta = sanitizeVoiceMeta(body.meta);
+        const key = {
+            userId_provider_voiceId: {
+                userId: current.id,
+                provider: SAVED_VOICE_PROVIDER,
+                voiceId,
+            },
+        };
+
+        const existing = await this.prismaService.savedVoice.findUnique({
+            where: key,
+            select: { id: true },
+        });
+        if (!existing) {
+            const count = await this.prismaService.savedVoice.count({
+                where: { userId: current.id, provider: SAVED_VOICE_PROVIDER },
+            });
+            if (count >= SAVED_VOICES_LIMIT) {
+                throw new HttpException(
+                    {
+                        error: 'SAVED_VOICES_LIMIT',
+                        message: `В избранном может быть до ${SAVED_VOICES_LIMIT} голосов`,
+                    },
+                    HttpStatus.BAD_REQUEST,
+                );
+            }
+        }
+
+        return this.prismaService.savedVoice.upsert({
+            where: key,
+            create: {
+                userId: current.id,
+                provider: SAVED_VOICE_PROVIDER,
+                voiceId,
+                name,
+                meta: meta ?? undefined,
+            },
+            update: { name, meta: meta ?? undefined },
+            select: { voiceId: true, name: true, meta: true, createdAt: true },
+        });
+    }
+
+    @Delete('saved-voices/:voiceId')
+    async deleteSavedVoice(
+        @CurrentUser() current: CurrentUserPayload,
+        @Param('voiceId') voiceId: string,
+    ) {
+        await this.prismaService.savedVoice.deleteMany({
+            where: {
+                userId: current.id,
+                provider: SAVED_VOICE_PROVIDER,
+                voiceId,
+            },
+        });
+        return { ok: true };
     }
 
     @Delete('saved-prompts/:id')

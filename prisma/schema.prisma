@@ -86,6 +86,7 @@ model User {
   gptConversations GptConversation[]
   aiToolSettings UserAiToolSettings[]
   savedPrompts SavedPrompt[]
+  savedVoices  SavedVoice[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -247,4 +248,22 @@ model SavedPrompt {
 
   @@index([userId, createdAt])
   @@map("saved_prompts")
+}
+
+/// Voices the user starred in the mini-app voice picker (ElevenLabs).
+model SavedVoice {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider  String   @default("elevenlabs")
+  voiceId   String
+  name      String
+  /// Snapshot of catalog fields (gender, accent, useCase, previewUrl) so the
+  /// favourites tab renders even if the voice leaves the shared catalog.
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, provider, voiceId])
+  @@index([userId, createdAt])
+  @@map("saved_voices")
 }
