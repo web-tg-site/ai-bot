@@ -48,13 +48,59 @@ datasource db {
   provider = "postgresql"
 }
 
+enum AdminRole {
+  OWNER
+  MANAGER
+  SUPPORT
+}
+
 model Admin {
   id        String   @id @default(uuid())
+  /// scrypt hash: scrypt$N$r$p$salt$hash (base64url)
   password  String   @unique
+  email     String?  @unique
+  name      String?
+  role      AdminRole @default(SUPPORT)
+  isActive  Boolean  @default(true)
+  lastLoginAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  auditLogs AdminAuditLog[]
+  loginChallenges AdminLoginChallenge[]
+
   @@map("admins")
+}
+
+/// Second login step: a 6-digit code emailed after the password check.
+model AdminLoginChallenge {
+  id        String    @id @default(uuid())
+  adminId   String
+  admin     Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([adminId, createdAt])
+  @@map("admin_login_challenges")
+}
+
+/// Every change made from the admin panel, with who did it and what changed.
+model AdminAuditLog {
+  id         String   @id @default(uuid())
+  adminId    String
+  admin      Admin    @relation(fields: [adminId], references: [id])
+  action     String
+  targetType String?
+  targetId   String?
+  payload    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+  @@map("admin_audit_logs")
 }
 
 model User {

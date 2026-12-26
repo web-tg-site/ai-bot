@@ -20,6 +20,7 @@ import {
 } from '@/common/controllers';
 import { AuthModule } from '@/common/auth';
 import { MiniAppModule } from '@/common/mini-app';
+import { AdminModule } from '@/common/admin';
 import { ShkeeperModule } from '@/common/services/shkeeper';
 import { WebsitePaymentsController } from '@/common/controllers/website-payments.controller';
 import { ShkeeperController } from '@/common/controllers/shkeeper.controller';
@@ -48,6 +49,7 @@ import { PaymentCron } from '@/common/crons/payment';
         TelegramStarsModule,
         AuthModule,
         MiniAppModule,
+        AdminModule,
     ],
     controllers: [
         HealthController,

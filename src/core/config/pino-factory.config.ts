@@ -14,6 +14,7 @@ export const pinoFactoryConfig = (configService: ConfigService) => ({
             'req.headers["x-signature"]',
             'req.headers["x-apay-signature"]',
             'req.headers["x-apay-callback"]',
+            'req.headers["x-endora-site-secret"]',
         ],
         level: configService.get<string>('LOG_LEVEL', 'info'),
         transport:
