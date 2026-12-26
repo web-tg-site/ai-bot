@@ -54,11 +54,6 @@ class LoginDto {
     @IsEmail()
     @MaxLength(200)
     email!: string;
-
-    @IsString()
-    @MinLength(8)
-    @MaxLength(200)
-    password!: string;
 }
 
 class VerifyDto {
@@ -142,11 +137,7 @@ export class AdminController {
     @Post('auth/login')
     @HttpCode(200)
     login(@Body() body: LoginDto, @Req() request: Request) {
-        return this.auth.startLogin(
-            body.email,
-            body.password,
-            clientIp(request),
-        );
+        return this.auth.startLogin(body.email, clientIp(request));
     }
 
     @AdminPublic()

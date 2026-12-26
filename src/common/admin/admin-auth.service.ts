@@ -10,13 +10,13 @@ import {
     createHash,
     createHmac,
     randomInt,
+    randomUUID,
     timingSafeEqual,
 } from 'node:crypto';
 import * as jwt from 'jsonwebtoken';
 import { PrismaService } from '@/common/services/prisma';
 import type { AdminRole } from '@/generated/prisma/enums';
 import { AdminMailerService } from './admin-mailer.service';
-import { verifyAdminPassword } from './admin-password';
 
 export type AdminSession = {
     id: string;
@@ -30,16 +30,14 @@ type AdminJwtPayload = { sub: string; kind: 'admin'; role: AdminRole };
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_CODE_ATTEMPTS = 5;
 const SESSION_TTL = '12h';
-const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-const MAX_LOGIN_FAILURES = 5;
-
-/** A real hash of a random password: keeps timing equal for unknown emails. */
-const DUMMY_HASH = `scrypt$16384$8$1$${'A'.repeat(22)}$${'A'.repeat(43)}`;
+const CODES_WINDOW_MS = 15 * 60 * 1000;
+const MAX_CODES_PER_EMAIL = 5;
+const MAX_CODES_PER_IP = 20;
 
 @Injectable()
 export class AdminAuthService {
     private readonly secret: string;
-    private readonly failures = new Map<string, number[]>();
+    private readonly hits = new Map<string, number[]>();
 
     constructor(
         configService: ConfigService,
@@ -61,28 +59,18 @@ export class AdminAuthService {
             .digest('hex');
     }
 
-    /** Step 1: email + password. Emails a 6-digit code and returns a challenge id. */
+    /**
+     * Step 1: email. Emails a 6-digit code and returns a challenge id.
+     * Unknown emails get a dummy id, so the answer never reveals who is an admin.
+     */
     async startLogin(
         emailRaw: string,
-        password: string,
         ip: string,
     ): Promise<{ challengeId: string }> {
         const email = emailRaw.trim().toLowerCase();
-        const key = `${ip}|${email}`;
-        this.assertNotLocked(key);
-
-        const admin = await this.prisma.admin.findUnique({ where: { email } });
-        const ok = await verifyAdminPassword(
-            password,
-            admin?.password ?? DUMMY_HASH,
-        );
-        if (!admin || !admin.isActive || !ok) {
-            this.recordFailure(key);
-            this.logger.warn({ email, ip }, 'Admin login failed');
-            throw new UnauthorizedException({
-                error: 'Неверный email или пароль',
-            });
-        }
+        // Every request counts: limits code spam and guessing across codes.
+        this.hit(`ip|${ip}`, MAX_CODES_PER_IP, CODES_WINDOW_MS);
+        this.hit(`email|${email}`, MAX_CODES_PER_EMAIL, CODES_WINDOW_MS);
 
         if (!this.mailer.isConfigured()) {
             throw new HttpException(
@@ -91,6 +79,12 @@ export class AdminAuthService {
                 },
                 HttpStatus.SERVICE_UNAVAILABLE,
             );
+        }
+
+        const admin = await this.prisma.admin.findUnique({ where: { email } });
+        if (!admin || !admin.isActive) {
+            this.logger.warn({ email, ip }, 'Admin login for unknown email');
+            return { challengeId: randomUUID() };
         }
 
         const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
@@ -223,23 +217,25 @@ export class AdminAuthService {
         return timingSafeEqual(left, right);
     }
 
-    private assertNotLocked(key: string) {
+    private hit(key: string, limit: number, windowMs: number) {
         const now = Date.now();
-        const recent = (this.failures.get(key) ?? []).filter(
-            (at) => now - at < LOGIN_WINDOW_MS,
+        const recent = (this.hits.get(key) ?? []).filter(
+            (at) => now - at < windowMs,
         );
-        this.failures.set(key, recent);
-        if (recent.length >= MAX_LOGIN_FAILURES) {
+        if (recent.length >= limit) {
+            this.hits.set(key, recent);
             throw new HttpException(
-                { error: 'Слишком много попыток. Подождите 15 минут.' },
+                { error: 'Слишком много запросов кода. Подождите 15 минут.' },
                 HttpStatus.TOO_MANY_REQUESTS,
             );
         }
-    }
-
-    private recordFailure(key: string) {
-        const list = this.failures.get(key) ?? [];
-        list.push(Date.now());
-        this.failures.set(key, list);
+        recent.push(now);
+        this.hits.set(key, recent);
+        if (this.hits.size > 10_000) {
+            for (const [k, list] of this.hits) {
+                if (!list.some((at) => now - at < windowMs))
+                    this.hits.delete(k);
+            }
+        }
     }
 }

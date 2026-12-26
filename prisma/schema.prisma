@@ -56,8 +56,8 @@ enum AdminRole {
 
 model Admin {
   id        String   @id @default(uuid())
-  /// scrypt hash: scrypt$N$r$p$salt$hash (base64url)
-  password  String   @unique
+  /// Unused: CRM login is by emailed code only (since 2026-12-26)
+  password  String?  @unique
   email     String?  @unique
   name      String?
   role      AdminRole @default(SUPPORT)
@@ -72,7 +72,7 @@ model Admin {
   @@map("admins")
 }
 
-/// Second login step: a 6-digit code emailed after the password check.
+/// CRM login: a 6-digit code emailed to the admin.
 model AdminLoginChallenge {
   id        String    @id @default(uuid())
   adminId   String

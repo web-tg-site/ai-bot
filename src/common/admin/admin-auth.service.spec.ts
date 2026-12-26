@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/require-await, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
 import { HttpException, UnauthorizedException } from '@nestjs/common';
 import { AdminAuthService } from './admin-auth.service';
-import { hashAdminPassword } from './admin-password';
 
 function setup(opts: { mailerOk?: boolean } = {}) {
     const challenges = new Map<string, any>();
@@ -60,12 +59,10 @@ function setup(opts: { mailerOk?: boolean } = {}) {
 }
 
 describe('AdminAuthService', () => {
-    it('logs in with password + emailed code and returns a working session', async () => {
+    it('logs in with an emailed code and returns a working session', async () => {
         const ctx = setup();
-        ctx.admin.password = await hashAdminPassword('correct-horse-1');
         const { challengeId } = await ctx.service.startLogin(
             'Owner@Example.com ',
-            'correct-horse-1',
             '1.1.1.1',
         );
         expect(ctx.code()).toMatch(/^\d{6}$/);
@@ -83,33 +80,33 @@ describe('AdminAuthService', () => {
         ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
-    it('rejects a wrong password and locks after 5 failures', async () => {
+    it('does not reveal unknown emails and sends nothing to them', async () => {
         const ctx = setup();
-        ctx.admin.password = await hashAdminPassword('correct-horse-1');
+        const { challengeId } = await ctx.service.startLogin(
+            'stranger@example.com',
+            '2.2.2.2',
+        );
+        expect(challengeId).toHaveLength(36);
+        expect(ctx.code()).toBe('');
+        await expect(
+            ctx.service.verifyCode(challengeId, '123456'),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('limits code requests per email', async () => {
+        const ctx = setup();
         for (let i = 0; i < 5; i++) {
-            await expect(
-                ctx.service.startLogin(
-                    ctx.admin.email,
-                    'wrong-pass',
-                    '2.2.2.2',
-                ),
-            ).rejects.toBeInstanceOf(UnauthorizedException);
+            await ctx.service.startLogin(ctx.admin.email, `9.9.9.${i}`);
         }
         await expect(
-            ctx.service.startLogin(
-                ctx.admin.email,
-                'correct-horse-1',
-                '2.2.2.2',
-            ),
+            ctx.service.startLogin(ctx.admin.email, '9.9.9.99'),
         ).rejects.toMatchObject({ status: 429 });
     });
 
     it('burns the challenge after 5 wrong codes', async () => {
         const ctx = setup();
-        ctx.admin.password = await hashAdminPassword('correct-horse-1');
         const { challengeId } = await ctx.service.startLogin(
             ctx.admin.email,
-            'correct-horse-1',
             '3.3.3.3',
         );
         const wrong = ctx.code() === '000000' ? '111111' : '000000';
@@ -125,13 +122,8 @@ describe('AdminAuthService', () => {
 
     it('refuses to start login when mail is not configured', async () => {
         const ctx = setup({ mailerOk: false });
-        ctx.admin.password = await hashAdminPassword('correct-horse-1');
         await expect(
-            ctx.service.startLogin(
-                ctx.admin.email,
-                'correct-horse-1',
-                '4.4.4.4',
-            ),
+            ctx.service.startLogin(ctx.admin.email, '4.4.4.4'),
         ).rejects.toBeInstanceOf(HttpException);
     });
 
