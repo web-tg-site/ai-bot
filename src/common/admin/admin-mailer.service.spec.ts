@@ -27,7 +27,7 @@ describe('AdminMailerService', () => {
         const body = JSON.parse(init.body as string);
         expect(body.from).toBe('Endora CRM <info@endora-ai.com>');
         expect(body.to).toBe('owner@example.com');
-        expect(body.subject).toContain('123 456');
+        expect(body.subject).toContain('123456');
     });
 
     it('surfaces Resend errors', async () => {
