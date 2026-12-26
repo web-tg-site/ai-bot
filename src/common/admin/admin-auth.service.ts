@@ -104,11 +104,14 @@ export class AdminAuthService {
                 { err: error instanceof Error ? error.message : String(error) },
                 'Admin login code email failed',
             );
+            const reason =
+                (error as { code?: string; responseCode?: number })?.code ??
+                (error instanceof Error ? error.name : 'UNKNOWN');
             throw new HttpException(
                 {
-                    error: 'Не удалось отправить письмо с кодом. Попробуйте позже.',
+                    error: `Не удалось отправить письмо с кодом (${reason}). Попробуйте позже.`,
                 },
-                HttpStatus.BAD_GATEWAY,
+                HttpStatus.SERVICE_UNAVAILABLE,
             );
         }
 
