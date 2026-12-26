@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/require-await */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access */
 import { AdminMailerService } from './admin-mailer.service';
 
 const logger: any = { warn: jest.fn(), error: jest.fn() };
@@ -24,7 +24,7 @@ describe('AdminMailerService', () => {
         expect((init.headers as Record<string, string>).Authorization).toBe(
             'Bearer re_test',
         );
-        const body = JSON.parse(String(init.body));
+        const body = JSON.parse(init.body as string);
         expect(body.from).toBe('Endora CRM <info@endora-ai.com>');
         expect(body.to).toBe('owner@example.com');
         expect(body.subject).toContain('123 456');
