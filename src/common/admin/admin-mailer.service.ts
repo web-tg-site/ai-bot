@@ -16,18 +16,27 @@ export class AdminMailerService {
         @InjectPinoLogger(AdminMailerService.name)
         private readonly logger: PinoLogger,
     ) {
-        const host = configService.get<string>('ADMIN_SMTP_HOST');
-        const user = configService.get<string>('ADMIN_SMTP_USER');
-        const pass = configService.get<string>('ADMIN_SMTP_PASS');
-        const port = Number(
-            configService.get<string>('ADMIN_SMTP_PORT') ?? 465,
-        );
+        // ADMIN_* names win; otherwise the same names as the AI-school backend,
+        // so its SMTP block can be pasted into Railway as is.
+        const env = (...keys: string[]) =>
+            keys
+                .map((key) => configService.get<string>(key)?.trim())
+                .find((value) => value);
+        const host = env('ADMIN_SMTP_HOST', 'SMTP_HOST');
+        const fromAddress = env('MAIL_FROM_ADDRESS');
+        const user = env('ADMIN_SMTP_USER', 'SMTP_USER') ?? fromAddress;
+        const pass = env('ADMIN_SMTP_PASS', 'SMTP_PASSWORD', 'SMTP_PASS');
+        const port = Number(env('ADMIN_SMTP_PORT', 'SMTP_PORT') ?? 465);
+        const secureFlag = env('ADMIN_SMTP_SECURE', 'SMTP_SECURE');
+        const secure =
+            secureFlag === undefined ? port === 465 : secureFlag === 'true';
         this.from =
-            configService.get<string>('ADMIN_MAIL_FROM') || DEFAULT_FROM;
+            env('ADMIN_MAIL_FROM') ||
+            (fromAddress ? `Endora CRM <${fromAddress}>` : DEFAULT_FROM);
 
         if (!host || !user || !pass) {
             this.logger.warn(
-                'ADMIN_SMTP_HOST / ADMIN_SMTP_USER / ADMIN_SMTP_PASS are not set — admin login codes can not be sent',
+                'SMTP is not configured (SMTP_HOST, SMTP_PASSWORD, MAIL_FROM_ADDRESS or ADMIN_SMTP_*): admin login codes can not be sent',
             );
             this.transport = null;
             return;
@@ -36,7 +45,7 @@ export class AdminMailerService {
         this.transport = nodemailer.createTransport({
             host,
             port,
-            secure: port === 465,
+            secure,
             auth: { user, pass },
         });
     }
