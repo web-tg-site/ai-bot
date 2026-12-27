@@ -9,16 +9,41 @@ const TOOL_LABELS = new Map<string, string>(
 );
 export const toolLabel = (id: string) => TOOL_LABELS.get(id) ?? id;
 
-export type StatsPeriod = '7d' | '30d' | '90d' | 'all';
+/** Day buckets follow Moscow time (UTC+3, no DST): the RU market is the main audience. */
+const TZ = 'Europe/Moscow';
+const TZ_OFFSET_MS = 3 * 3_600_000;
+const DAY_MS = 86_400_000;
+const MAX_DAYS = 3 * 366;
 
-const PERIOD_DAYS: Record<Exclude<StatsPeriod, 'all'>, number> = {
-    '7d': 7,
-    '30d': 30,
-    '90d': 90,
+export type StatsRange = { from: string; to: string; start: Date; end: Date };
+
+const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const parseDay = (value?: string) => {
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const ms = Date.parse(`${value}T00:00:00Z`);
+    return Number.isNaN(ms) || dayKey(ms) !== value ? null : ms;
 };
 
-/** Day buckets follow Moscow time: the RU market is the main audience. */
-const TZ = 'Europe/Moscow';
+/** Both days are included. Anything unusable falls back to the last 30 days. */
+export function statsRange(
+    from?: string,
+    to?: string,
+    now = Date.now(),
+): StatsRange {
+    const today = parseDay(dayKey(now + TZ_OFFSET_MS))!;
+    const last = Math.min(parseDay(to) ?? today, today);
+    const asked = parseDay(from) ?? last - 29 * DAY_MS;
+    const first = Math.max(
+        asked > last ? last : asked,
+        last - (MAX_DAYS - 1) * DAY_MS,
+    );
+    return {
+        from: dayKey(first),
+        to: dayKey(last),
+        start: new Date(first - TZ_OFFSET_MS),
+        end: new Date(last + DAY_MS - TZ_OFFSET_MS),
+    };
+}
 
 const num = (value: unknown): number => {
     const n = Number(value ?? 0);
@@ -29,15 +54,9 @@ const num = (value: unknown): number => {
 export class AdminStatsService {
     constructor(private readonly prisma: PrismaService) {}
 
-    periodStart(period: StatsPeriod): Date | null {
-        if (period === 'all') return null;
-        return new Date(Date.now() - PERIOD_DAYS[period] * 86_400_000);
-    }
-
-    async dashboard(period: StatsPeriod) {
-        const from = this.periodStart(period);
-        const since = from ?? new Date(0);
-        const seriesFrom = from ?? new Date(Date.now() - 90 * 86_400_000); // charts: max 90 days
+    async dashboard(range: StatsRange) {
+        const { start, end } = range;
+        const within = { gte: start, lt: end };
         const in7Days = new Date(Date.now() + 7 * 86_400_000);
         const now = new Date();
 
@@ -60,10 +79,18 @@ export class AdminStatsService {
             languages,
         ] = await Promise.all([
             this.prisma.user.count(),
-            this.prisma.user.count({ where: { createdAt: { gte: since } } }),
-            this.prisma.user.count({
-                where: { lastActivityAt: { gte: since } },
-            }),
+            this.prisma.user.count({ where: { createdAt: within } }),
+            // Only the last visit is stored, so past periods also count
+            // everyone who generated something back then.
+            this.prisma.$queryRaw<Array<{ count: bigint }>>`
+                SELECT COUNT(*) AS count FROM (
+                    SELECT id FROM users
+                    WHERE "lastActivityAt" >= ${start} AND "lastActivityAt" < ${end}
+                    UNION
+                    SELECT "userId" FROM ai_generation_jobs
+                    WHERE "createdAt" >= ${start} AND "createdAt" < ${end}
+                ) AS active
+            `.then((rows) => Number(rows[0]?.count ?? 0)),
             this.prisma.payment
                 .findMany({
                     where: { status: PaymentStatus.PAID },
@@ -100,22 +127,22 @@ export class AdminStatsService {
                        COALESCE(SUM(NULLIF("amountUsd", '')::numeric), 0) AS usd,
                        COALESCE(SUM("amountStars"), 0) AS stars
                 FROM payments
-                WHERE status = 'PAID' AND "paidAt" >= ${since}
+                WHERE status = 'PAID' AND "paidAt" >= ${start} AND "paidAt" < ${end}
                 GROUP BY provider
             `,
             this.prisma.payment.groupBy({
                 by: ['status'],
-                where: { createdAt: { gte: since } },
+                where: { createdAt: within },
                 _count: { _all: true },
             }),
             this.prisma.aiGenerationJob.groupBy({
                 by: ['status'],
-                where: { createdAt: { gte: since } },
+                where: { createdAt: within, errorResolvedAt: null },
                 _count: { _all: true },
             }),
             this.prisma.aiGenerationJob.groupBy({
                 by: ['toolId', 'status'],
-                where: { createdAt: { gte: since } },
+                where: { createdAt: within, errorResolvedAt: null },
                 _count: { _all: true },
                 _sum: { tokenCost: true },
             }),
@@ -123,24 +150,24 @@ export class AdminStatsService {
                 SELECT "toolId" AS tool,
                        AVG(EXTRACT(EPOCH FROM ("updatedAt" - "createdAt"))) AS seconds
                 FROM ai_generation_jobs
-                WHERE status = 'COMPLETED' AND "createdAt" >= ${since}
+                WHERE status = 'COMPLETED' AND "createdAt" >= ${start} AND "createdAt" < ${end}
                   AND "providerJobId" IS NOT NULL
                 GROUP BY "toolId"
             `,
             this.prisma.aiGenerationJob.count({
                 where: {
-                    createdAt: { gte: since },
+                    createdAt: within,
                     failoverFromToolId: { not: null },
                 },
             }),
             this.series(
-                Prisma.sql`SELECT "createdAt" AS at, 1 AS value FROM users WHERE "createdAt" >= ${seriesFrom}`,
+                Prisma.sql`SELECT "createdAt" AS at, 1 AS value FROM users WHERE "createdAt" >= ${start} AND "createdAt" < ${end}`,
             ),
             this.series(
-                Prisma.sql`SELECT "paidAt" AS at, COALESCE(NULLIF("amountRub", '')::numeric, 0) AS value FROM payments WHERE status = 'PAID' AND "paidAt" >= ${seriesFrom}`,
+                Prisma.sql`SELECT "paidAt" AS at, COALESCE(NULLIF("amountRub", '')::numeric, 0) AS value FROM payments WHERE status = 'PAID' AND "paidAt" >= ${start} AND "paidAt" < ${end}`,
             ),
             this.series(
-                Prisma.sql`SELECT "createdAt" AS at, 1 AS value FROM ai_generation_jobs WHERE "createdAt" >= ${seriesFrom}`,
+                Prisma.sql`SELECT "createdAt" AS at, 1 AS value FROM ai_generation_jobs WHERE "createdAt" >= ${start} AND "createdAt" < ${end}`,
             ),
             this.prisma.user.groupBy({
                 by: ['language'],
@@ -196,7 +223,7 @@ export class AdminStatsService {
                 ._all ?? 0;
 
         return {
-            period,
+            range: { from: range.from, to: range.to },
             users: {
                 total: usersTotal,
                 new: usersNew,

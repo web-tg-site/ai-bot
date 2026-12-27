@@ -538,6 +538,7 @@ export class AiJobService {
             resultUrl?: string;
             resultJson?: unknown;
             errorMessage?: string;
+            rawError?: string;
         },
         options?: { skipFileStrip?: boolean },
     ): Promise<boolean> {
@@ -551,6 +552,7 @@ export class AiJobService {
                     ? { resultJson: data.resultJson as object }
                     : {}),
                 errorMessage: data?.errorMessage,
+                rawError: data?.rawError?.slice(0, 2000),
             },
         });
 
@@ -714,6 +716,8 @@ export class AiJobService {
         telegramId: string;
         tokenCost: number;
         errorMessage: string;
+        /** Provider's own text, kept for the CRM. */
+        rawError?: string;
         /** Plain-text note shown with the error after tokens are back. */
         refundNote?: string;
     }) {
@@ -723,7 +727,7 @@ export class AiJobService {
         const transitioned = await this.updateJobStatus(
             params.jobId,
             JobStatus.FAILED,
-            { errorMessage: params.errorMessage },
+            { errorMessage: params.errorMessage, rawError: params.rawError },
             { skipFileStrip: true },
         );
         if (!transitioned) {

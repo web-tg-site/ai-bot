@@ -396,7 +396,7 @@ export class BytePlusProvider {
         });
         audios.forEach((_, i) => {
             lines.push(
-                `@audio${i + 1}: reference audio — voice, ambience or music only.`,
+                `@file${i + 1} (@audio${i + 1}): reference audio — voice, ambience or music only.`,
             );
         });
 

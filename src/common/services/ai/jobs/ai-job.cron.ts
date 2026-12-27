@@ -516,6 +516,7 @@ export class AiJobCron {
             telegramId: job.user.telegramId,
             tokenCost: job.tokenCost,
             errorMessage: userMessage,
+            rawError: errorMessage,
             refundNote,
         });
         if (!failed) {

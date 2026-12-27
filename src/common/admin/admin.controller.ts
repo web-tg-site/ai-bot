@@ -46,8 +46,8 @@ import {
 } from './admin.guard';
 import {
     AdminStatsService,
+    statsRange,
     toolLabel,
-    type StatsPeriod,
 } from './admin-stats.service';
 
 class LoginDto {
@@ -95,8 +95,6 @@ class SubscriptionDto {
     @MaxLength(500)
     comment!: string;
 }
-
-const PERIODS: StatsPeriod[] = ['7d', '30d', '90d', 'all'];
 
 function pageOf(page?: string, pageSize?: string) {
     const p = Math.max(
@@ -153,18 +151,19 @@ export class AdminController {
     }
 
     @Get('me')
-    me(@CurrentAdmin() admin: AdminSession) {
-        return admin;
+    async me(@CurrentAdmin() admin: AdminSession) {
+        const row = await this.prisma.admin.findUnique({
+            where: { id: admin.id },
+            select: { avatar: true },
+        });
+        return { ...admin, avatar: row?.avatar ?? null };
     }
 
     // ── dashboard ─────────────────────────────────────────────────────
 
     @Get('dashboard')
-    dashboard(@Query('period') period?: string) {
-        const safe = PERIODS.includes(period as StatsPeriod)
-            ? (period as StatsPeriod)
-            : '30d';
-        return this.stats.dashboard(safe);
+    dashboard(@Query('from') from?: string, @Query('to') to?: string) {
+        return this.stats.dashboard(statsRange(from, to));
     }
 
     // ── users ─────────────────────────────────────────────────────────
@@ -486,6 +485,7 @@ export class AdminController {
                 ? { status: status as JobStatus }
                 : {}),
             ...(toolId && /^[a-z0-9_]{1,64}$/i.test(toolId) ? { toolId } : {}),
+            errorResolvedAt: null,
         };
         const [items, total] = await Promise.all([
             this.prisma.aiGenerationJob.findMany({
@@ -500,6 +500,7 @@ export class AdminController {
                     tokenCost: true,
                     prompt: true,
                     errorMessage: true,
+                    rawError: true,
                     failoverFromToolId: true,
                     createdAt: true,
                     updatedAt: true,
@@ -524,6 +525,24 @@ export class AdminController {
             page: p,
             pageSize: s,
         };
+    }
+
+    /** Hides reviewed failures from the list and the counters; rows stay. */
+    @AdminRoles(AdminRole.OWNER, AdminRole.MANAGER)
+    @Post('generations/resolve-errors')
+    @HttpCode(200)
+    async resolveErrors(@CurrentAdmin() admin: AdminSession) {
+        // Raw SQL keeps "updatedAt", which is the generation's end time.
+        const count = await this.prisma.$executeRaw`
+            UPDATE ai_generation_jobs SET "errorResolvedAt" = NOW()
+            WHERE status = 'FAILED' AND "errorResolvedAt" IS NULL
+        `;
+        await this.audit.record({
+            adminId: admin.id,
+            action: 'generations.resolve',
+            payload: { count },
+        });
+        return { count };
     }
 
     @AdminRoles(AdminRole.OWNER)

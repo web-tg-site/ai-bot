@@ -60,6 +60,8 @@ model Admin {
   password  String?  @unique
   email     String?  @unique
   name      String?
+  /// 256px photo as a data URL
+  avatar    String?
   role      AdminRole @default(SUPPORT)
   isActive  Boolean  @default(true)
   lastLoginAt DateTime?
@@ -225,6 +227,10 @@ model AiGenerationJob {
   /// Multi-output payload (MJ grid / Suno tracks) for mini-app + follow-up actions.
   resultJson    Json?
   errorMessage  String?
+  /// Provider's own error text, for the CRM only (never shown to users).
+  rawError      String?
+  /// Set when the team reviewed the failure: hidden from CRM lists and counters.
+  errorResolvedAt DateTime?
   pollAttempts  Int       @default(0)
   pollErrorCount Int      @default(0)
   lastPolledAt  DateTime?
