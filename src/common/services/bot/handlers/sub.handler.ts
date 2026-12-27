@@ -3,12 +3,14 @@ import { UserLanguage } from '@/generated/prisma/enums';
 import type { PromoCode } from '@/generated/prisma/client';
 import {
     appliedText,
+    isDiscount,
     offerLabel,
     priceOf,
     quote,
 } from '@/common/promo/promo-price';
 import { PromoError } from '@/common/promo/promo-text';
 import { BotSession } from '@/common/services/ai';
+import { getHomeKeyboardRegistered } from '../keyboards/home.keyboard';
 import {
     getChooseSubKeyboard,
     getSubsPlansKeyboard,
@@ -114,7 +116,10 @@ export const registerSubHandler = (
             setPendingPromo(ctx, false);
             await ctx.reply(
                 i18n.promo.applied(appliedText(applied, langOf(i18n))),
-                getChooseSubKeyboard(i18n),
+                // Tokens and a tariff can be spent at once.
+                isDiscount(applied.promo.kind) || applied.needsPlan
+                    ? getChooseSubKeyboard(i18n)
+                    : getHomeKeyboardRegistered(i18n),
             );
         } catch (error) {
             if (!(error instanceof PromoError)) throw error;

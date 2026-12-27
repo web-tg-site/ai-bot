@@ -36,6 +36,7 @@ export function isCategoryButton(text: string | undefined): boolean {
 const MENU_BUTTON_GETTERS: Array<(i18n: I18nBundle) => string | string[]> = [
     (i18n) => i18n.buttons.subsTariffs,
     (i18n) => i18n.buttons.mySub,
+    (i18n) => i18n.buttons.promo,
     (i18n) => i18n.buttons.support,
     (i18n) => i18n.buttons.settings,
     (i18n) => i18n.buttons.freeWeek,
