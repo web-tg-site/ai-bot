@@ -24,6 +24,7 @@ function setup(before: object | null = null) {
     const controller = new AdminTeamController(
         { admin } as never,
         audit as never,
+        {} as never,
     );
     return { admin, audit, controller };
 }

@@ -16,6 +16,7 @@ import {
     IsIn,
     IsOptional,
     IsString,
+    IsUUID,
     Length,
     Matches,
     MaxLength,
@@ -24,7 +25,11 @@ import { PrismaService } from '@/common/services/prisma';
 import { Prisma } from '@/generated/prisma/client';
 import { AdminRole } from '@/generated/prisma/enums';
 import { AdminAuditService } from './admin-audit.service';
-import type { AdminSession } from './admin-auth.service';
+import {
+    AdminAuthService,
+    type AdminSession,
+    rethrowEmailTaken,
+} from './admin-auth.service';
 import { AdminGuard, AdminRoles, CurrentAdmin } from './admin.guard';
 
 /** Raster only: an SVG could carry scripts. */
@@ -34,6 +39,9 @@ const ROLES = Object.values(AdminRole);
 
 const trim = ({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value;
+
+const lowerTrim = ({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value;
 
 /** `avatar: null` removes the photo, a missing field keeps it. */
 class ProfileDto {
@@ -51,6 +59,12 @@ class ProfileDto {
 
 class UpdateMemberDto extends ProfileDto {
     @IsOptional()
+    @Transform(lowerTrim)
+    @IsEmail()
+    @MaxLength(200)
+    email?: string;
+
+    @IsOptional()
     @IsIn(ROLES)
     role?: AdminRole;
 
@@ -61,9 +75,7 @@ class UpdateMemberDto extends ProfileDto {
 
 /** Not a ProfileDto child: it would inherit the optional name. */
 class AddMemberDto {
-    @Transform(({ value }: { value: unknown }) =>
-        typeof value === 'string' ? value.trim().toLowerCase() : value,
-    )
+    @Transform(lowerTrim)
     @IsEmail()
     @MaxLength(200)
     email!: string;
@@ -80,6 +92,21 @@ class AddMemberDto {
 
     @IsIn(ROLES)
     role!: AdminRole;
+}
+
+class NewEmailDto {
+    @Transform(lowerTrim)
+    @IsEmail()
+    @MaxLength(200)
+    email!: string;
+}
+
+class ConfirmEmailDto {
+    @IsUUID()
+    challengeId!: string;
+
+    @Matches(/^\d{6}$/)
+    code!: string;
 }
 
 const MEMBER = {
@@ -104,6 +131,7 @@ export class AdminTeamController {
     constructor(
         private readonly prisma: PrismaService,
         private readonly audit: AdminAuditService,
+        private readonly auth: AdminAuthService,
     ) {}
 
     @Post('profile')
@@ -117,6 +145,38 @@ export class AdminTeamController {
             data: { name: body.name, avatar: body.avatar },
             select: MEMBER,
         });
+    }
+
+    @AdminRoles(AdminRole.OWNER)
+    @Post('profile/email')
+    @HttpCode(200)
+    changeEmail(
+        @CurrentAdmin() admin: AdminSession,
+        @Body() body: NewEmailDto,
+    ) {
+        return this.auth.startEmailChange(admin, body.email);
+    }
+
+    @AdminRoles(AdminRole.OWNER)
+    @Post('profile/email/confirm')
+    @HttpCode(200)
+    async confirmEmail(
+        @CurrentAdmin() admin: AdminSession,
+        @Body() body: ConfirmEmailDto,
+    ) {
+        const { email } = await this.auth.confirmEmailChange(
+            admin,
+            body.challengeId,
+            body.code,
+        );
+        await this.audit.record({
+            adminId: admin.id,
+            action: 'team.email',
+            targetType: 'admin',
+            targetId: admin.id,
+            payload: { email, previousEmail: admin.email },
+        });
+        return { email };
     }
 
     @AdminRoles(AdminRole.OWNER)
@@ -137,15 +197,7 @@ export class AdminTeamController {
         const { email, name, role, avatar } = body;
         const member = await this.prisma.admin
             .create({ data: { email, name, role, avatar }, select: MEMBER })
-            .catch((error: unknown) => {
-                if ((error as { code?: string })?.code === 'P2002') {
-                    fail(
-                        'Сотрудник с такой почтой уже есть в списке',
-                        HttpStatus.CONFLICT,
-                    );
-                }
-                throw error;
-            });
+            .catch(rethrowEmailTaken);
         await this.audit.record({
             adminId: admin.id,
             action: 'team.add',
@@ -164,7 +216,7 @@ export class AdminTeamController {
         @Param('id') id: string,
         @Body() body: UpdateMemberDto,
     ) {
-        const { name, avatar, role, isActive } = body;
+        const { email, name, avatar, role, isActive } = body;
         const before = await this.prisma.admin.findUnique({
             where: { id },
             select: MEMBER,
@@ -180,11 +232,22 @@ export class AdminTeamController {
                 HttpStatus.BAD_REQUEST,
             );
         }
-        const member = await this.prisma.admin.update({
-            where: { id },
-            data: { name, avatar, role, isActive },
-            select: MEMBER,
-        });
+        if (id === admin.id && email && email !== before.email) {
+            fail('Подтвердите новую почту кодом', HttpStatus.BAD_REQUEST);
+        }
+        const member = await this.prisma.admin
+            .update({
+                where: { id },
+                data: {
+                    email: email ?? undefined,
+                    name,
+                    avatar,
+                    role,
+                    isActive,
+                },
+                select: MEMBER,
+            })
+            .catch(rethrowEmailTaken);
         await this.audit.record({
             adminId: admin.id,
             action: 'team.update',
@@ -195,6 +258,7 @@ export class AdminTeamController {
                 name: member.name,
                 role: member.role,
                 isActive: member.isActive,
+                previousEmail: before.email,
                 previousRole: before.role,
                 previousIsActive: before.isActive,
             },

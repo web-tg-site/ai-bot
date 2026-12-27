@@ -133,4 +133,45 @@ describe('AdminAuthService', () => {
             ctx.service.authenticate('garbage'),
         ).rejects.toBeInstanceOf(UnauthorizedException);
     });
+
+    it('changes the email only with a code sent to the new address', async () => {
+        const ctx = setup();
+        const session = { id: ctx.admin.id } as never;
+        const { challengeId } = await ctx.service.startEmailChange(
+            session,
+            'new@example.com',
+        );
+        // The confirmation code can not be used to sign in.
+        await expect(
+            ctx.service.verifyCode(challengeId, ctx.code()),
+        ).rejects.toMatchObject({ status: 401 });
+        await expect(
+            ctx.service.confirmEmailChange(session, challengeId, 'wrong!'),
+        ).rejects.toMatchObject({ status: 400 });
+        await expect(
+            ctx.service.confirmEmailChange(
+                { id: 'someone-else' } as never,
+                challengeId,
+                ctx.code(),
+            ),
+        ).rejects.toMatchObject({ status: 400 });
+        await expect(
+            ctx.service.confirmEmailChange(session, challengeId, ctx.code()),
+        ).resolves.toEqual({ email: 'new@example.com' });
+    });
+
+    it('does not accept a login code as an email confirmation', async () => {
+        const ctx = setup();
+        const { challengeId } = await ctx.service.startLogin(
+            'owner@example.com',
+            '1.1.1.1',
+        );
+        await expect(
+            ctx.service.confirmEmailChange(
+                { id: ctx.admin.id } as never,
+                challengeId,
+                ctx.code(),
+            ),
+        ).rejects.toMatchObject({ status: 400 });
+    });
 });

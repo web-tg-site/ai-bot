@@ -34,6 +34,18 @@ const CODES_WINDOW_MS = 15 * 60 * 1000;
 const MAX_CODES_PER_EMAIL = 5;
 const MAX_CODES_PER_IP = 20;
 
+const emailTaken = () =>
+    new HttpException(
+        { error: 'Сотрудник с такой почтой уже есть в списке' },
+        HttpStatus.CONFLICT,
+    );
+
+/** Turns a unique-email violation into an answer for the person. */
+export function rethrowEmailTaken(error: unknown): never {
+    if ((error as { code?: string })?.code === 'P2002') throw emailTaken();
+    throw error;
+}
+
 @Injectable()
 export class AdminAuthService {
     private readonly secret: string;
@@ -72,14 +84,7 @@ export class AdminAuthService {
         this.hit(`ip|${ip}`, MAX_CODES_PER_IP, CODES_WINDOW_MS);
         this.hit(`email|${email}`, MAX_CODES_PER_EMAIL, CODES_WINDOW_MS);
 
-        if (!this.mailer.isConfigured()) {
-            throw new HttpException(
-                {
-                    error: 'Отправка кода не настроена: добавьте ADMIN_SMTP_* в переменные сервера',
-                },
-                HttpStatus.SERVICE_UNAVAILABLE,
-            );
-        }
+        this.requireMailer();
 
         const admin = await this.prisma.admin.findUnique({ where: { email } });
         if (!admin || !admin.isActive) {
@@ -87,35 +92,7 @@ export class AdminAuthService {
             return { challengeId: randomUUID() };
         }
 
-        const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
-        const challenge = await this.prisma.adminLoginChallenge.create({
-            data: {
-                adminId: admin.id,
-                codeHash: this.hashCode(code),
-                expiresAt: new Date(Date.now() + CODE_TTL_MS),
-            },
-            select: { id: true },
-        });
-
-        try {
-            await this.mailer.sendLoginCode(email, code);
-        } catch (error) {
-            this.logger.error(
-                { err: error instanceof Error ? error.message : String(error) },
-                'Admin login code email failed',
-            );
-            const reason =
-                (error as { code?: string; responseCode?: number })?.code ??
-                (error instanceof Error ? error.name : 'UNKNOWN');
-            throw new HttpException(
-                {
-                    error: `Не удалось отправить письмо с кодом (${reason}). Попробуйте позже.`,
-                },
-                HttpStatus.SERVICE_UNAVAILABLE,
-            );
-        }
-
-        return { challengeId: challenge.id };
+        return this.sendCode(admin.id, email);
     }
 
     /** Step 2: code from the email. Returns a 12-hour session token. */
@@ -123,40 +100,15 @@ export class AdminAuthService {
         challengeId: string,
         code: string,
     ): Promise<{ accessToken: string; admin: AdminSession }> {
-        const challenge = await this.prisma.adminLoginChallenge.findUnique({
-            where: { id: challengeId },
-            include: { admin: true },
-        });
-        const invalid = () =>
-            new UnauthorizedException({
-                error: 'Код неверный или устарел. Войдите заново.',
-            });
-
-        if (
-            !challenge ||
-            challenge.usedAt ||
-            challenge.expiresAt < new Date() ||
-            challenge.attempts >= MAX_CODE_ATTEMPTS ||
-            !challenge.admin.isActive
-        ) {
-            throw invalid();
-        }
-
-        const matches = this.safeEqual(this.hashCode(code), challenge.codeHash);
-        if (!matches) {
-            await this.prisma.adminLoginChallenge.update({
-                where: { id: challenge.id },
-                data: { attempts: { increment: 1 } },
-            });
-            throw invalid();
-        }
-
-        // Single use even under parallel submits.
-        const used = await this.prisma.adminLoginChallenge.updateMany({
-            where: { id: challenge.id, usedAt: null },
-            data: { usedAt: new Date() },
-        });
-        if (used.count === 0) throw invalid();
+        const challenge = await this.useCode(
+            challengeId,
+            code,
+            (row) => !row.newEmail,
+            () =>
+                new UnauthorizedException({
+                    error: 'Код неверный или устарел. Войдите заново.',
+                }),
+        );
 
         await this.prisma.admin.update({
             where: { id: challenge.adminId },
@@ -180,6 +132,44 @@ export class AdminAuthService {
                 role: admin.role,
             },
         };
+    }
+
+    /**
+     * The owner's own email changes only after a code sent to the new address:
+     * a typo would otherwise lock the owner out of the CRM.
+     */
+    async startEmailChange(
+        admin: AdminSession,
+        email: string,
+    ): Promise<{ challengeId: string }> {
+        this.hit(`change|${admin.id}`, MAX_CODES_PER_EMAIL, CODES_WINDOW_MS);
+        this.requireMailer();
+        const taken = await this.prisma.admin.findUnique({ where: { email } });
+        if (taken) throw emailTaken();
+        return this.sendCode(admin.id, email, email);
+    }
+
+    async confirmEmailChange(
+        admin: AdminSession,
+        challengeId: string,
+        code: string,
+    ): Promise<{ email: string }> {
+        const { newEmail } = await this.useCode(
+            challengeId,
+            code,
+            (row) => row.adminId === admin.id && !!row.newEmail,
+            // Not a 401: that would end the session.
+            () =>
+                new HttpException(
+                    { error: 'Код неверный или устарел' },
+                    HttpStatus.BAD_REQUEST,
+                ),
+        );
+        const email = newEmail!;
+        await this.prisma.admin
+            .update({ where: { id: admin.id }, data: { email } })
+            .catch(rethrowEmailTaken);
+        return { email };
     }
 
     /** Resolves a session token to an active admin (role read fresh from DB). */
@@ -208,6 +198,98 @@ export class AdminAuthService {
             name: admin.name,
             role: admin.role,
         };
+    }
+
+    private requireMailer() {
+        if (!this.mailer.isConfigured()) {
+            throw new HttpException(
+                {
+                    error: 'Отправка кода не настроена: добавьте ADMIN_SMTP_* в переменные сервера',
+                },
+                HttpStatus.SERVICE_UNAVAILABLE,
+            );
+        }
+    }
+
+    private async sendCode(
+        adminId: string,
+        email: string,
+        newEmail?: string,
+    ): Promise<{ challengeId: string }> {
+        const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+        const challenge = await this.prisma.adminLoginChallenge.create({
+            data: {
+                adminId,
+                newEmail,
+                codeHash: this.hashCode(code),
+                expiresAt: new Date(Date.now() + CODE_TTL_MS),
+            },
+            select: { id: true },
+        });
+
+        try {
+            await this.mailer.sendLoginCode(
+                email,
+                code,
+                newEmail ? 'email' : 'login',
+            );
+        } catch (error) {
+            this.logger.error(
+                { err: error instanceof Error ? error.message : String(error) },
+                'Admin login code email failed',
+            );
+            const reason =
+                (error as { code?: string; responseCode?: number })?.code ??
+                (error instanceof Error ? error.name : 'UNKNOWN');
+            throw new HttpException(
+                {
+                    error: `Не удалось отправить письмо с кодом (${reason}). Попробуйте позже.`,
+                },
+                HttpStatus.SERVICE_UNAVAILABLE,
+            );
+        }
+
+        return { challengeId: challenge.id };
+    }
+
+    /** Checks a code and burns it: single use, limited attempts. */
+    private async useCode(
+        challengeId: string,
+        code: string,
+        allowed: (row: { adminId: string; newEmail: string | null }) => boolean,
+        invalid: () => HttpException,
+    ) {
+        const challenge = await this.prisma.adminLoginChallenge.findUnique({
+            where: { id: challengeId },
+            include: { admin: true },
+        });
+        if (
+            !challenge ||
+            challenge.usedAt ||
+            challenge.expiresAt < new Date() ||
+            challenge.attempts >= MAX_CODE_ATTEMPTS ||
+            !challenge.admin.isActive ||
+            !allowed(challenge)
+        ) {
+            throw invalid();
+        }
+
+        const matches = this.safeEqual(this.hashCode(code), challenge.codeHash);
+        if (!matches) {
+            await this.prisma.adminLoginChallenge.update({
+                where: { id: challenge.id },
+                data: { attempts: { increment: 1 } },
+            });
+            throw invalid();
+        }
+
+        // Single use even under parallel submits.
+        const used = await this.prisma.adminLoginChallenge.updateMany({
+            where: { id: challenge.id, usedAt: null },
+            data: { usedAt: new Date() },
+        });
+        if (used.count === 0) throw invalid();
+        return challenge;
     }
 
     private hashCode(code: string): string {

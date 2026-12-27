@@ -80,6 +80,8 @@ model AdminLoginChallenge {
   adminId   String
   admin     Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
   codeHash  String
+  /// Set when the code confirms a new email; such a code can not sign in.
+  newEmail  String?
   attempts  Int       @default(0)
   expiresAt DateTime
   usedAt    DateTime?

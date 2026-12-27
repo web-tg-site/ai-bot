@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import * as nodemailer from 'nodemailer';
-import { renderLoginCodeEmail } from './admin-login-email';
+import { type CodePurpose, renderLoginCodeEmail } from './admin-login-email';
 
 const DEFAULT_FROM = 'Endora CRM <info@endora-ai.com>';
 const RESEND_URL = 'https://api.resend.com/emails';
@@ -76,11 +76,19 @@ export class AdminMailerService {
         return this.send !== null;
     }
 
-    async sendLoginCode(to: string, code: string): Promise<void> {
+    async sendLoginCode(
+        to: string,
+        code: string,
+        purpose: CodePurpose = 'login',
+    ): Promise<void> {
         if (!this.send) {
             throw new Error('ADMIN_MAIL_NOT_CONFIGURED');
         }
-        await this.send({ from: this.from, to, ...renderLoginCodeEmail(code) });
+        await this.send({
+            from: this.from,
+            to,
+            ...renderLoginCodeEmail(code, purpose),
+        });
     }
 
     private async sendViaResend(key: string, message: Message) {
