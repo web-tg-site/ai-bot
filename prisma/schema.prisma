@@ -213,6 +213,8 @@ model Payment {
   amountStars              Int?
   status                   PaymentStatus   @default(PENDING)
   paidAt                   DateTime?
+  /// Cleared out of the CRM and its statistics; ignored once PAID.
+  hiddenAt                 DateTime?
   createdAt                DateTime        @default(now())
 
   @@index([provider, status, shkeeperLastCheckedAt, createdAt])

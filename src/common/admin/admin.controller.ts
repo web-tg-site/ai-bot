@@ -49,6 +49,7 @@ import {
     AdminStatsService,
     statsRange,
     toolLabel,
+    VISIBLE_PAYMENTS,
 } from './admin-stats.service';
 
 class LoginDto {
@@ -272,7 +273,7 @@ export class AdminController {
         const [payments, jobs, jobStats, auditLog, lockedTokens] =
             await Promise.all([
                 this.prisma.payment.findMany({
-                    where: { userId: id },
+                    where: { userId: id, ...VISIBLE_PAYMENTS },
                     orderBy: { createdAt: 'desc' },
                     take: 50,
                     select: {
@@ -429,6 +430,7 @@ export class AdminController {
     ) {
         const { page: p, pageSize: s, skip } = pageOf(page, pageSize);
         const where: Prisma.PaymentWhereInput = {
+            ...VISIBLE_PAYMENTS,
             ...((Object.values(PaymentStatus) as string[]).includes(
                 status ?? '',
             )

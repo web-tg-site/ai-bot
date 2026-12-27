@@ -15,6 +15,11 @@ const TZ_OFFSET_MS = 3 * 3_600_000;
 const DAY_MS = 86_400_000;
 const MAX_DAYS = 3 * 366;
 
+/** Payments shown in the CRM: a cleared invoice returns if it gets paid. */
+export const VISIBLE_PAYMENTS = {
+    OR: [{ status: PaymentStatus.PAID }, { hiddenAt: null }],
+} satisfies Prisma.PaymentWhereInput;
+
 export type StatsRange = { from: string; to: string; start: Date; end: Date };
 
 const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -132,7 +137,7 @@ export class AdminStatsService {
             `,
             this.prisma.payment.groupBy({
                 by: ['status'],
-                where: { createdAt: within },
+                where: { createdAt: within, ...VISIBLE_PAYMENTS },
                 _count: { _all: true },
             }),
             this.prisma.aiGenerationJob.groupBy({

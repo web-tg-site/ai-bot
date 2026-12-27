@@ -39,6 +39,7 @@ const basePayment = (): Payment => ({
     shkeeperReceivedCrypto: '0',
     antilopayLastCheckedAt: null,
     shkeeperLastCheckedAt: null,
+    hiddenAt: null,
 });
 // Pinned upstream Invoice.to_json/Transaction.to_json: fiat fields belong only to the invoice.
 const providerInvoice = (status = 'PAID', amount = '37.010000') => ({
