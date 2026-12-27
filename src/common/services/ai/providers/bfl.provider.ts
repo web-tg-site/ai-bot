@@ -42,8 +42,9 @@ type BflSubmitResponse = {
 type BflPollResponse = {
     id?: string;
     status: string;
-    result?: { sample?: string };
+    result?: { sample?: string } | null;
     error?: string;
+    details?: { 'Moderation Reasons'?: string[] } | null;
 };
 
 @Injectable()
@@ -126,10 +127,14 @@ export class BflProvider {
         }
 
         if (status === 'failed') {
+            const reasons = result.details?.['Moderation Reasons'];
             return {
                 status,
                 errorMessage:
-                    result.error ?? `BFL generation failed (${result.status})`,
+                    result.error ??
+                    (/moderated/i.test(result.status)
+                        ? `BFL: ${[result.status, ...(reasons ?? [])].join(', ')}`
+                        : `BFL generation failed (${result.status})`),
             };
         }
 

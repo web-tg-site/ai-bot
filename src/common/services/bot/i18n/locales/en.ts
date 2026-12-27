@@ -207,25 +207,8 @@ Select a tool below.`,
             15: 'The model blocked the request due to safety limits. Edit the prompt and try again.',
         },
         userErrors: {
-            prohibitedContent:
-                'The model blocked the request: prohibited content. Edit the prompt and try again.',
-            sexuallyExplicit:
-                'The model blocked the request: explicit content. Edit the prompt and try again.',
-            hateSpeech:
-                'The model blocked the request: hate speech. Edit the prompt and try again.',
-            harassment:
-                'The model blocked the request: harassment. Edit the prompt and try again.',
-            dangerousContent:
-                'The model blocked the request: dangerous content. Edit the prompt and try again.',
-            civicIntegrity:
-                'The model blocked the request due to civic-integrity limits. Edit the prompt and try again.',
-            imageSafety:
-                'The image did not pass the safety check. Edit the prompt or photo and try again.',
-            safetyBlocked:
-                'The model blocked the request due to safety limits. Edit the prompt and try again.',
-            contentPolicy:
-                'Request blocked due to prohibited content rules. Please modify your request and try again.',
-            rateLimit: 'Too many requests. Wait a moment and try again.',
+            rateLimit:
+                'Too many generations are running right now. Wait a minute and try again.',
             voicePreviewFailed:
                 'Could not load the voice preview. Try again later.',
             generationFailed:

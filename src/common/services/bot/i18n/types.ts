@@ -83,15 +83,6 @@ export type I18nBundle = {
         tokensRefunded: (amount: number) => string;
         errorByCode: Record<number, string>;
         userErrors: {
-            prohibitedContent: string;
-            sexuallyExplicit: string;
-            hateSpeech: string;
-            harassment: string;
-            dangerousContent: string;
-            civicIntegrity: string;
-            imageSafety: string;
-            safetyBlocked: string;
-            contentPolicy: string;
             rateLimit: string;
             voicePreviewFailed: string;
             generationFailed: string;

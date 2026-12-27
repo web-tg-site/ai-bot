@@ -113,6 +113,7 @@ export type HeyGenVideoStatusData = {
     captioned_video_url?: string;
     subtitle_url?: string;
     failure_message?: string;
+    failure_code?: string;
 };
 
 export type HeyGenStatusResolution = {
@@ -136,7 +137,9 @@ export function resolveHeyGenJobStatus(
         return {
             status: 'failed',
             errorMessage:
-                data.failure_message ??
+                [data.failure_message, data.failure_code]
+                    .filter(Boolean)
+                    .join(' | ') ||
                 'Не удалось завершить генерацию — сбой на стороне провайдера.',
         };
     }

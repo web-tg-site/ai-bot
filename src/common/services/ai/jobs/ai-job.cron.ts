@@ -19,6 +19,7 @@ import {
     formatUserBotErrorMessage,
     toUserFacingError,
 } from '@/common/services/bot/errors/bot-error.mapper';
+import { generationErrorContext } from '@/common/services/bot/errors/provider-refusal';
 import { parseDataUrl } from '@/common/utils/parse-data-url';
 import { isElevenLabsDubbingResultUrl } from '../providers/elevenlabs.provider';
 import { UserAiToolSettingsModelService } from '@/common/models/user-ai-tool-settings';
@@ -484,8 +485,13 @@ export class AiJobCron {
         this.notifyGenerationFailure(job, errorMessage);
 
         const i18n = getI18n(job.user.language);
-        const userMessage = toUserFacingError(errorMessage, i18n);
-        const formattedError = formatUserBotErrorMessage(errorMessage, i18n);
+        const context = generationErrorContext(job.toolId, job.inputJson);
+        const userMessage = toUserFacingError(errorMessage, i18n, context);
+        const formattedError = formatUserBotErrorMessage(
+            errorMessage,
+            i18n,
+            context,
+        );
 
         this.logger.error(
             {

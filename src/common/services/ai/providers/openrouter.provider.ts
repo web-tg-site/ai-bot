@@ -19,8 +19,6 @@ import {
     SOUND_EFFECT_TRANSLATION_SYSTEM_PROMPT,
     wrapSoundEffectPrompt,
 } from '@/common/utils/sound-effect-prompt';
-import { getI18n } from '@/common/services/bot/i18n';
-import { toUserFacingError } from '@/common/services/bot/errors/bot-error.mapper';
 import { splitMediaFiles } from '@/common/utils/normalize-upload-mime';
 import {
     isAudioMedia,
@@ -243,6 +241,9 @@ export class OpenRouterProvider {
             return {
                 status,
                 errorMessage:
+                    (typeof response.error === 'string'
+                        ? response.error
+                        : response.error?.message) ||
                     'Сбой на стороне провайдера. Попробуйте позже или выберите другой инструмент.',
             };
         }
@@ -1139,7 +1140,9 @@ export class OpenRouterProvider {
     }
 
     private formatError(error: unknown): string {
-        return this.humanizeValidationMessage(this.extractRawError(error));
+        // Keep the raw text: callers localize it, and failover and alerts need
+        // the original wording to tell a refusal from an outage.
+        return this.parseValidationMessage(this.extractRawError(error));
     }
 
     private extractRawError(error: unknown): string {
@@ -1216,13 +1219,6 @@ export class OpenRouterProvider {
         }
 
         return message;
-    }
-
-    private humanizeValidationMessage(message: string): string {
-        return toUserFacingError(
-            this.parseValidationMessage(message),
-            getI18n(),
-        );
     }
 
     private humanizeValidationErrors(

@@ -276,6 +276,14 @@ export class HiggsfieldProvider {
             };
         }
 
+        // Moderation is a separate terminal status and has no `error` text.
+        if (response.status.toLowerCase() === 'nsfw') {
+            return {
+                status: 'failed',
+                errorMessage: 'Higgsfield: content moderated (nsfw)',
+            };
+        }
+
         if (status === 'failed') {
             return {
                 status,

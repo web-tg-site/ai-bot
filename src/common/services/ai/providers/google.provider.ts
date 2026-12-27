@@ -299,11 +299,17 @@ export class GoogleProvider {
             request as Parameters<GoogleGenAI['interactions']['create']>[0],
         )) as {
             id: string;
+            status?: string;
+            output_text?: string;
             output_image?: { data?: string; mime_type?: string };
         };
 
         const image = interaction.output_image;
         if (!image?.data) {
+            this.logger.warn(
+                { status: interaction.status, text: interaction.output_text },
+                'Nano Banana returned no image',
+            );
             throw new Error('Gemini не вернул изображение');
         }
 

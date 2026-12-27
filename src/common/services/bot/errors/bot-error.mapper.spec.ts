@@ -317,42 +317,12 @@ describe('bot-error.mapper', () => {
             ).toBe(ru.aiResult.errorByCode[10]);
         });
 
-        it('returns safety error for PROHIBITED_CONTENT', () => {
-            expect(toUserFacingError('(PROHIBITED_CONTENT)', ru)).toBe(
-                ru.aiResult.userErrors.prohibitedContent,
-            );
-        });
-
-        it('returns safety error for SEXUALLY_EXPLICIT', () => {
-            expect(toUserFacingError('(SEXUALLY_EXPLICIT)', ru)).toBe(
-                ru.aiResult.userErrors.sexuallyExplicit,
-            );
-        });
-
-        it('returns content policy error', () => {
-            expect(toUserFacingError('blocked by content policy', ru)).toBe(
-                ru.aiResult.userErrors.contentPolicy,
-            );
-        });
-
-        it('maps English 400 prohibited-content block to Russian contentPolicy', () => {
-            expect(
-                toUserFacingError(
-                    '400: Request blocked due to prohibited content policies. Please modify your request and try again.',
-                    ru,
-                ),
-            ).toBe(ru.aiResult.userErrors.contentPolicy);
-            expect(ru.aiResult.userErrors.contentPolicy).toBe(
-                'Запрос заблокирован из-за правил о запрещённом контенте. Пожалуйста, измените свой запрос и попробуйте снова.',
-            );
-        });
-
         it('maps real-person blocks separately from franchise characters', () => {
             const result = toUserFacingError(
                 'InputImageSensitiveContentDetected: The image may contain a real person (HTTP 400)',
                 ru,
             );
-            expect(result).toMatch(/реальных людей/i);
+            expect(result).toMatch(/реальный человек/i);
             expect(result).not.toMatch(/фильмов и игр/i);
             expect(
                 isFailoverEligibleError(
@@ -367,7 +337,7 @@ describe('bot-error.mapper', () => {
                 ru,
             );
             expect(result).toMatch(/фильмов и игр/i);
-            expect(result).not.toMatch(/реальных людей/i);
+            expect(result).not.toMatch(/реальный человек/i);
         });
 
         it('maps Seedance generated-audio copyright blocks separately', () => {
@@ -387,13 +357,7 @@ describe('bot-error.mapper', () => {
                 'Rejected: real person likeness may violate intellectual property',
                 ru,
             );
-            expect(result).toMatch(/реальных людей/i);
-        });
-
-        it('returns generic safety for "blocked the request"', () => {
-            expect(toUserFacingError('blocked the request', ru)).toBe(
-                ru.aiResult.userErrors.safetyBlocked,
-            );
+            expect(result).toMatch(/реальный человек/i);
         });
 
         it('returns rate limit error', () => {

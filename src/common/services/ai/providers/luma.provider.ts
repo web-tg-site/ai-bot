@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
-import { firstValueFrom } from 'rxjs';
+import { AxiosError, type AxiosResponse } from 'axios';
+import { firstValueFrom, type Observable } from 'rxjs';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import {
     AiFileInput,
@@ -308,23 +309,42 @@ export class LumaProvider {
     }
 
     private async post<T>(path: string, data: unknown): Promise<T> {
-        const response = await firstValueFrom(
+        return this.request(() =>
             this.httpService.post<T>(`${LUMA_BASE_URL}${path}`, data, {
                 headers: this.getHeaders(),
                 timeout: 120000,
             }),
         );
-        return response.data;
     }
 
     private async get<T>(path: string): Promise<T> {
-        const response = await firstValueFrom(
+        return this.request(() =>
             this.httpService.get<T>(`${LUMA_BASE_URL}${path}`, {
                 headers: this.getHeaders(),
                 timeout: 60000,
             }),
         );
-        return response.data;
+    }
+
+    /** Axios hides Luma's reason behind "Request failed with status code". */
+    private async request<T>(
+        send: () => Observable<AxiosResponse<T>>,
+    ): Promise<T> {
+        try {
+            return (await firstValueFrom(send())).data;
+        } catch (error) {
+            if (!(error instanceof AxiosError) || !error.response) throw error;
+            const { status, data } = error.response as {
+                status: number;
+                data?: { detail?: unknown; message?: unknown; error?: unknown };
+            };
+            const reason = [data?.detail, data?.message, data?.error].find(
+                (part): part is string => typeof part === 'string' && !!part,
+            );
+            throw new Error(
+                `Luma: ${reason ?? error.message} (HTTP ${status})`,
+            );
+        }
     }
 }
 

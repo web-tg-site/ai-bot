@@ -7,6 +7,7 @@ import { BotService } from '@/common/services/bot';
 import { PrismaService } from '@/common/services/prisma';
 import {
     isClientContentRejectionError,
+    isUnexplainedProviderError,
     isUserInputValidationError,
 } from '@/common/services/bot/errors/bot-error.mapper';
 import { stripAttachmentMentionManifest } from '@/common/services/bot/utils/image-references';
@@ -57,8 +58,9 @@ export class ProviderBalanceAlertService {
             /\b(?:INSUFFICIENT_TOKENS|NO_SUBSCRIPTION|CANCELLED_BY_USER|USER_CANCELLED)\b/i.test(
                 message,
             ) ||
-            isUserInputValidationError(message) ||
-            isClientContentRejectionError(message)
+            (!isUnexplainedProviderError(message) &&
+                (isUserInputValidationError(message) ||
+                    isClientContentRejectionError(message)))
         ) {
             return;
         }

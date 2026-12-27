@@ -227,10 +227,8 @@ export class TopazProvider {
             return {
                 status,
                 errorMessage:
-                    statusResponse.message &&
-                    /[а-яА-ЯёЁ]/.test(statusResponse.message)
-                        ? statusResponse.message
-                        : 'Не удалось улучшить изображение — сбой на стороне провайдера.',
+                    statusResponse.message?.trim() ||
+                    'Не удалось улучшить изображение — сбой на стороне провайдера.',
             };
         }
 
@@ -286,9 +284,8 @@ export class TopazProvider {
             return {
                 status,
                 errorMessage:
-                    response.message && /[а-яА-ЯёЁ]/.test(response.message)
-                        ? response.message
-                        : 'Не удалось улучшить видео — сбой на стороне провайдера.',
+                    response.message?.trim() ||
+                    'Не удалось улучшить видео — сбой на стороне провайдера.',
             };
         }
 

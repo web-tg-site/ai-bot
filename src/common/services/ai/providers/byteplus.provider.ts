@@ -191,10 +191,12 @@ export class BytePlusProvider {
             );
             return {
                 status,
+                // The code names the reason (PrivacyInformation, PolicyViolation…)
+                // that the message often leaves out.
                 errorMessage:
-                    response.error?.message ??
-                    response.error?.code ??
-                    'BytePlus generation failed',
+                    [response.error?.message, response.error?.code]
+                        .filter(Boolean)
+                        .join(' | ') || 'BytePlus generation failed',
             };
         }
 

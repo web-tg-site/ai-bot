@@ -2,6 +2,15 @@ import { I18nBundle } from '../i18n/types';
 import { ru } from '../i18n/locales/ru';
 import { isProviderCapacityError } from '@/common/services/ai/jobs/provider-capacity-retry';
 import { isProviderBalanceError } from '@/common/services/ai/jobs/provider-balance-error';
+import {
+    describeProviderOutage,
+    describeProviderRefusal,
+    describeUnexplainedRejection,
+    getProviderDisplayName,
+    HAS_DEDICATED_TIP,
+    isProviderRefusal,
+    type GenerationErrorContext,
+} from './provider-refusal';
 
 export enum BotErrorCode {
     UNKNOWN = 1,
@@ -14,27 +23,10 @@ export enum BotErrorCode {
     CONTENT_POLICY = 15,
 }
 
-const SAFETY_REASON_TO_KEY = {
-    PROHIBITED_CONTENT: 'prohibitedContent',
-    SEXUALLY_EXPLICIT: 'sexuallyExplicit',
-    HATE_SPEECH: 'hateSpeech',
-    HARASSMENT: 'harassment',
-    DANGEROUS_CONTENT: 'dangerousContent',
-    CIVIC_INTEGRITY: 'civicIntegrity',
-    IMAGE_SAFETY: 'imageSafety',
-    SAFETY: 'safetyBlocked',
-    OTHER: 'safetyBlocked',
-    BLOCKED_REASON_UNSPECIFIED: 'safetyBlocked',
-} as const satisfies Record<string, keyof I18nBundle['aiResult']['userErrors']>;
-
 /** Enum-like Google safety codes. Short tokens SAFETY/OTHER are paren-only —
- * bare matching them would false-positive on prose like "safety filters". */
-const SAFETY_REASON_PATTERN = new RegExp(
-    Object.keys(SAFETY_REASON_TO_KEY)
-        .filter((key) => key !== 'SAFETY' && key !== 'OTHER')
-        .join('|'),
-    'i',
-);
+ * bare matching them would false-positive on ordinary prose. */
+const SAFETY_REASON_PATTERN =
+    /PROHIBITED_CONTENT|SEXUALLY_EXPLICIT|HATE_SPEECH|HARASSMENT|DANGEROUS_CONTENT|CIVIC_INTEGRITY|IMAGE_SAFETY|BLOCKED_REASON_UNSPECIFIED|\((?:SAFETY|OTHER)\)/i;
 
 export function stripTechnicalErrorDetails(message: string): string {
     return message.split('\n\nID запроса:')[0].trim();
@@ -67,6 +59,14 @@ export function isUserInputValidationError(rawMessage: string): boolean {
 
     if (isProviderBalanceError(message)) {
         return false;
+    }
+
+    // An empty Nano Banana answer may still succeed on another model.
+    if (
+        matchKnownInputProblem(message, true) &&
+        !/не вернул изображение/i.test(message)
+    ) {
+        return true;
     }
 
     if (
@@ -138,6 +138,11 @@ export function classifyBotError(rawMessage: string): BotErrorCode {
         return BotErrorCode.PROVIDER;
     }
 
+    // Before the input check: "real person" and copyright refusals are both.
+    if (isProviderRefusal(message)) {
+        return BotErrorCode.CONTENT_POLICY;
+    }
+
     if (isUserInputValidationError(message)) {
         return BotErrorCode.UNKNOWN;
     }
@@ -185,18 +190,16 @@ export function classifyBotError(rawMessage: string): BotErrorCode {
     return BotErrorCode.UNKNOWN;
 }
 
-const CONTENT_POLICY_PATTERN =
-    /blocked the request|request blocked|blocked due to|blocked by|content polic(?:y|ies)|prohibited content|safety filter|moderation|sensitive.?content|risk control/i;
-
 /** 400 + blocked/rejected/prohibited — typical provider content refusals. */
 const CONTENT_POLICY_400_PATTERN =
     /(?:^|\b)400\b[^.\n]{0,80}(?:block|prohibit|reject|safety|moderat|content)|(?:block|prohibit|reject|safety|moderat|sensitive.?content)[^.\n]{0,80}(?:HTTP\s*)?400\b/i;
 
 function isContentPolicyMessage(message: string): boolean {
+    if (HAS_DEDICATED_TIP.test(message)) return false;
     return (
         SAFETY_REASON_PATTERN.test(message) ||
-        CONTENT_POLICY_PATTERN.test(message) ||
-        CONTENT_POLICY_400_PATTERN.test(message)
+        CONTENT_POLICY_400_PATTERN.test(message) ||
+        isProviderRefusal(message)
     );
 }
 
@@ -216,7 +219,7 @@ export function isClientContentRejectionError(rawMessage: string): boolean {
 }
 
 const PROVIDER_NAME_PREFIX =
-    /^(?:Kling(?:\s+API)?|BytePlus|Sharpii|Apiframe|Topaz|Midjourney|Higgsfield|OpenRouter|ElevenLabs|HeyGen|Suno|Gemini|BFL|Luma|OpenAI)\s*:\s*/i;
+    /^(?:Kling(?:\s+API)?|BytePlus|Sharpii|Apiframe|Topaz|Midjourney|Higgsfield|OpenRouter|ElevenLabs|HeyGen|Suno|Gemini|BFL|Luma|OpenAI)\s*(?:\[\d+\])?\s*:\s*/i;
 
 const PROVIDER_NAME_LEAK =
     /Sharpii|Apiframe|Topaz|Midjourney|Higgsfield|OpenRouter|ElevenLabs|HeyGen|Suno|Gemini|Google|BFL|Luma|Kling|BytePlus|OpenAI|openrouter|sharpii|apiframe|elevenlabs|kling|generativelanguage|midjourney/i;
@@ -328,9 +331,86 @@ function isActionableProviderDetail(detail: string): boolean {
     return words.length >= 4 && !containsProviderLeak(detail);
 }
 
+/**
+ * Documented input errors (HeyGen, ElevenLabs, Luma, Midjourney, Nano Banana)
+ * that the user fixes in the prompt, attachment or settings.
+ */
+const KNOWN_INPUT_PROBLEMS: Array<{ pattern: RegExp; ru: string; en: string }> =
+    [
+        {
+            pattern:
+                /prompt format error|unrecognized param|invalid param\w*[^.\n]*--/i,
+            ru: 'Midjourney не понял параметры в описании. Уберите команды с двумя дефисами (например, --ar или --v), проверьте лишние символы и попробуйте снова.',
+            en: 'Midjourney could not read the parameters in the prompt. Remove commands with double dashes (such as --ar or --v), check for stray symbols and try again.',
+        },
+        {
+            pattern: /(?:Gemini|Nano Banana) не вернул изображение/i,
+            ru: 'Nano Banana ответил без картинки. Обычно так бывает, если запрос не проходит правила безопасности Google (реальные или известные люди, откровенные сцены, чужие персонажи) или из описания неясно, что нарисовать.\n\nЧто сделать: опишите картинку подробнее и уберите спорные детали.',
+            en: 'Nano Banana replied without an image. Usually the request does not pass Google safety rules (real or famous people, explicit scenes, licensed characters) or it is unclear what to draw.\n\nWhat to do: describe the picture in more detail and remove questionable details.',
+        },
+        {
+            pattern:
+                /avatar_(?:not_found|expired)|avatar[^.\n]{0,30}not found/i,
+            ru: 'Этот аватар HeyGen больше недоступен. Выберите другой аватар и попробуйте снова.',
+            en: 'This HeyGen avatar is no longer available. Choose another avatar and try again.',
+        },
+        {
+            pattern:
+                /voice_(?:not_found|not_usable|unavailable|expired|access_denied|settings_not_supported)|voice[^.\n]{0,60}(?:not found|does not exist)/i,
+            ru: 'Этот голос сейчас недоступен. Выберите другой голос и попробуйте снова.',
+            en: 'This voice is not available now. Choose another voice and try again.',
+        },
+        {
+            pattern: /voice_not_ready/i,
+            ru: 'Голос ещё готовится. Подождите пару минут и попробуйте снова.',
+            en: 'The voice is still being prepared. Wait a couple of minutes and try again.',
+        },
+        {
+            pattern: /text_too_long/i,
+            ru: 'Текст слишком длинный. Сократите его или разбейте на части.',
+            en: 'The text is too long. Shorten it or split it into parts.',
+        },
+        {
+            pattern: /text_too_short|empty_text/i,
+            ru: 'Текст слишком короткий. Напишите хотя бы одно полное предложение.',
+            en: 'The text is too short. Write at least one full sentence.',
+        },
+        {
+            pattern: /audio_too_long|video_too_long/i,
+            ru: 'Запись слишком длинная. Обрежьте файл и попробуйте снова.',
+            en: 'The recording is too long. Trim the file and try again.',
+        },
+        {
+            pattern: /audio_too_short/i,
+            ru: 'Запись слишком короткая. Загрузите файл подлиннее.',
+            en: 'The recording is too short. Upload a longer file.',
+        },
+        {
+            pattern: /image_too_large/i,
+            ru: 'Изображение слишком большое. Уменьшите его и попробуйте снова.',
+            en: 'The image is too large. Reduce it and try again.',
+        },
+        {
+            pattern: /corrupt_input|unsupported_format|invalid_file_type/i,
+            ru: 'Не удалось прочитать вложение. Сохраните его заново как JPEG, PNG, MP4 или MP3 и прикрепите ещё раз.',
+            en: 'Could not read the attachment. Save it again as JPEG, PNG, MP4 or MP3 and attach it once more.',
+        },
+    ];
+
+function matchKnownInputProblem(
+    message: string,
+    russian: boolean,
+): string | undefined {
+    const known = KNOWN_INPUT_PROBLEMS.find(({ pattern }) =>
+        pattern.test(message),
+    );
+    return known && (russian ? known.ru : known.en);
+}
+
 function localizeActionableProviderDetail(
     detail: string,
     i18n: I18nBundle,
+    context?: GenerationErrorContext,
 ): string {
     const ru = isRussianI18n(i18n);
 
@@ -361,18 +441,6 @@ function localizeActionableProviderDetail(
             : `Video duration must be at least ${sec}s. Upload a longer clip.`;
     }
 
-    // Likeness / real-person blocks first — BytePlus often rejects ordinary
-    // photos of people with "real person", which must not look like a franchise ban.
-    if (
-        /real person|public figure|likeness|portrait of a real|photograph of a (?:real )?person|depict(?:s|ing)? a real (?:person|people|human)/i.test(
-            detail,
-        )
-    ) {
-        return ru
-            ? 'Модель не принимает фото реальных людей для такой генерации. Попробуйте другой кадр или опишите персонажа текстом.'
-            : 'The model rejects photos of real people for this generation. Try a different frame or describe the character in text.';
-    }
-
     // Seedance can reject audio it intended to generate even when the user did
     // not attach an audio file. Do not mislabel that as a character/IP block.
     if (
@@ -383,16 +451,6 @@ function localizeActionableProviderDetail(
         return ru
             ? 'Seedance сам добавил звук и отклонил его из-за авторских прав. Это ошибка провайдера — попробуйте ещё раз.'
             : 'Seedance added the audio and then rejected it because of copyright restrictions. This is a provider error — please try again.';
-    }
-
-    if (
-        /copyright|trademark|intellectual property|ip\s+violation|third[- ]party|franchis|licensed character|famous (?:character|brand|franchise)/i.test(
-            detail,
-        )
-    ) {
-        return ru
-            ? 'Нейросеть не принимает известных персонажей из фильмов и игр. Используйте свой оригинальный персонаж или объект.'
-            : 'The model rejects well-known film/game characters. Use your own original character or object.';
     }
 
     if (
@@ -468,16 +526,6 @@ function localizeActionableProviderDetail(
         return ru
             ? 'Veo отклонил ролик из‑за фильтра звука (часто ложное срабатывание). Упростите описание звука/речи в промпте или попробуйте ещё раз.'
             : 'Veo blocked the clip because of an audio filter (often a false positive). Simplify sound/speech in the prompt, or try again.';
-    }
-
-    if (
-        /Responsible AI practices|raiMediaFiltered|violates Google'?s Responsible AI|input image violates/i.test(
-            detail,
-        )
-    ) {
-        return ru
-            ? 'Veo отклонил запрос из‑за ограничений безопасности. Измените описание или фото и попробуйте снова.'
-            : 'Veo blocked the request due to safety limits. Edit the prompt or photo and try again.';
     }
 
     if (
@@ -654,7 +702,7 @@ function localizeActionableProviderDetail(
     // Never leak raw English provider dumps to RU users.
     const cleaned = stripProviderPrefix(detail);
     if (ru && !hasCyrillic(cleaned)) {
-        return 'Проверьте описание, файлы и параметры запроса — затем попробуйте снова.';
+        return describeUnexplainedRejection(true, context);
     }
     return cleaned;
 }
@@ -693,63 +741,6 @@ function isUserFriendlyMessage(message: string): boolean {
     return false;
 }
 
-function matchSafetyError(
-    message: string,
-    i18n: I18nBundle,
-): string | undefined {
-    // Flaky Veo audio RAI mentions "safety filters" in prose — dedicated tip wins.
-    if (
-        /issue with the audio for your prompt|could not create your video[\s\S]{0,120}(?:safety filters|other processing issues)/i.test(
-            message,
-        )
-    ) {
-        return undefined;
-    }
-
-    const parenMatch = message.match(/\(([A-Z_]+)\)/);
-    const fromParen = parenMatch?.[1]?.toUpperCase();
-    if (fromParen && fromParen in SAFETY_REASON_TO_KEY) {
-        const key =
-            SAFETY_REASON_TO_KEY[
-                fromParen as keyof typeof SAFETY_REASON_TO_KEY
-            ];
-        return i18n.aiResult.userErrors[key];
-    }
-
-    const bareMatch = message.match(SAFETY_REASON_PATTERN);
-    const fromBare = bareMatch?.[0]?.toUpperCase();
-    if (fromBare && fromBare in SAFETY_REASON_TO_KEY) {
-        const key =
-            SAFETY_REASON_TO_KEY[fromBare as keyof typeof SAFETY_REASON_TO_KEY];
-        return i18n.aiResult.userErrors[key];
-    }
-
-    if (
-        CONTENT_POLICY_PATTERN.test(message) ||
-        CONTENT_POLICY_400_PATTERN.test(message)
-    ) {
-        // Likeness / IP tips are more specific — leave for localizeActionableProviderDetail.
-        if (
-            /real person|public figure|likeness|licensed character|copyright|trademark|intellectual property/i.test(
-                message,
-            )
-        ) {
-            return undefined;
-        }
-        if (
-            /content polic(?:y|ies)|prohibited content|request blocked|blocked due to/i.test(
-                message,
-            ) ||
-            CONTENT_POLICY_400_PATTERN.test(message)
-        ) {
-            return i18n.aiResult.userErrors.contentPolicy;
-        }
-        return i18n.aiResult.userErrors.safetyBlocked;
-    }
-
-    return undefined;
-}
-
 function matchKnownFallback(
     message: string,
     i18n: I18nBundle,
@@ -775,14 +766,6 @@ function matchKnownFallback(
     }
 
     if (
-        /Responsible AI practices|raiMediaFiltered|violates Google'?s Responsible AI|input image violates/i.test(
-            message,
-        )
-    ) {
-        return i18n.aiResult.userErrors.safetyBlocked;
-    }
-
-    if (
         /Veo generation failed|Veo завершил задачу без (?:видео|данных видео)/i.test(
             message,
         )
@@ -801,7 +784,7 @@ function matchKnownFallback(
     }
 
     if (
-        /rate.?limit|too many requests|quota exceeded|insufficient quota|HTTP 429/i.test(
+        /rate.?limit|too many requests|quota exceeded|insufficient quota|HTTP 429|Kling(?:\s+API)?\s*\[130[23]\]|parallel task|concurren(?:t|cy)[^.\n]{0,40}(?:limit|exceed)|daily_generation_limit|system_busy/i.test(
             message,
         )
     ) {
@@ -846,6 +829,53 @@ function matchKnownFallback(
 export function toUserFacingError(
     rawMessage: string,
     i18n: I18nBundle = ru,
+    context?: GenerationErrorContext,
+): string {
+    const text = resolveUserFacingError(rawMessage, i18n, context);
+    const providerName = getProviderDisplayName(context);
+    if (
+        providerName &&
+        (text === i18n.aiResult.errorByCode[BotErrorCode.PROVIDER] ||
+            text === i18n.aiResult.userErrors.generationFailed) &&
+        // Our unpaid balance is not the provider's outage.
+        !isProviderBalanceError(rawMessage)
+    ) {
+        return describeProviderOutage(isRussianI18n(i18n), providerName);
+    }
+    return text;
+}
+
+/**
+ * The provider rejected the input with a text we have no tip for, so the user
+ * gets only general advice. Such errors go to the errors chat to be covered.
+ */
+export function isUnexplainedProviderError(rawMessage: string): boolean {
+    return (
+        toUserFacingError(rawMessage, ru) === describeUnexplainedRejection(true)
+    );
+}
+
+/** Raw texts saved before job errors were localized at write time. */
+const LEGACY_RAW_JOB_ERROR =
+    /^(?:Sharpii generation failed|No available capacity|Prompt format error|Unrecognized parameters)/i;
+
+/**
+ * `ai_generation_jobs.errorMessage` already holds the user-facing text.
+ * Mapping it again would lose the provider name and the reason.
+ */
+export function toStoredJobErrorText(
+    storedMessage: string,
+    i18n: I18nBundle = ru,
+): string {
+    return LEGACY_RAW_JOB_ERROR.test(storedMessage)
+        ? toUserFacingError(storedMessage, i18n)
+        : storedMessage;
+}
+
+function resolveUserFacingError(
+    rawMessage: string,
+    i18n: I18nBundle,
+    context?: GenerationErrorContext,
 ): string {
     const stripped = unwrapProviderErrorMessage(
         stripTechnicalErrorDetails(rawMessage),
@@ -889,9 +919,13 @@ export function toUserFacingError(
         return i18n.aiResult.noSubscription;
     }
 
-    const safety = matchSafetyError(stripped, i18n);
-    if (safety) {
-        return ensureLocalizedForUser(safety, i18n, stripped);
+    if (isContentPolicyMessage(stripped)) {
+        return describeProviderRefusal(stripped, isRussianI18n(i18n), context);
+    }
+
+    const inputProblem = matchKnownInputProblem(stripped, isRussianI18n(i18n));
+    if (inputProblem) {
+        return inputProblem;
     }
 
     const known = matchKnownFallback(stripped, i18n);
@@ -908,6 +942,7 @@ export function toUserFacingError(
             localizeActionableProviderDetail(
                 stripProviderPrefix(stripped),
                 i18n,
+                context,
             ),
             i18n,
             stripped,
@@ -925,7 +960,7 @@ export function toUserFacingError(
         isActionableProviderDetail(providerDetail)
     ) {
         return ensureLocalizedForUser(
-            localizeActionableProviderDetail(providerDetail, i18n),
+            localizeActionableProviderDetail(providerDetail, i18n, context),
             i18n,
             stripped,
         );
@@ -936,7 +971,7 @@ export function toUserFacingError(
         isActionableProviderDetail(stripped)
     ) {
         return ensureLocalizedForUser(
-            localizeActionableProviderDetail(stripped, i18n),
+            localizeActionableProviderDetail(stripped, i18n, context),
             i18n,
             stripped,
         );
@@ -946,7 +981,11 @@ export function toUserFacingError(
     return i18n.aiResult.errorByCode[code] ?? i18n.aiResult.errorByCode[1];
 }
 
-export function formatUserBotError(error: unknown, i18n: I18nBundle): string {
+export function formatUserBotError(
+    error: unknown,
+    i18n: I18nBundle,
+    context?: GenerationErrorContext,
+): string {
     const rawMessage =
         error instanceof Error
             ? error.message
@@ -959,7 +998,7 @@ export function formatUserBotError(error: unknown, i18n: I18nBundle): string {
     }
 
     const code = classifyBotError(rawMessage);
-    const detail = toUserFacingError(rawMessage, i18n);
+    const detail = toUserFacingError(rawMessage, i18n, context);
 
     return i18n.aiResult.errorWithCode(code, detail);
 }
@@ -967,6 +1006,7 @@ export function formatUserBotError(error: unknown, i18n: I18nBundle): string {
 export function formatUserBotErrorMessage(
     rawMessage: string,
     i18n: I18nBundle,
+    context?: GenerationErrorContext,
 ): string {
-    return formatUserBotError(new Error(rawMessage), i18n);
+    return formatUserBotError(new Error(rawMessage), i18n, context);
 }

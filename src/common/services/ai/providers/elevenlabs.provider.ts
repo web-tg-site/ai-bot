@@ -998,11 +998,13 @@ export class ElevenLabsProvider {
             }
         }
         if (detail && typeof detail === 'object') {
-            if ('message' in detail && typeof detail.message === 'string') {
-                return detail.message;
-            }
-            if ('status' in detail && typeof detail.status === 'string') {
-                return detail.status;
+            // The code is stable while the wording is not, so keep both.
+            const { message, status, code } = detail as Record<string, unknown>;
+            const parts = [message, status ?? code].filter(
+                (part): part is string => typeof part === 'string' && !!part,
+            );
+            if (parts.length) {
+                return parts.join(' | ');
             }
         }
         return undefined;

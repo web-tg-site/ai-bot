@@ -181,6 +181,7 @@ import {
     resolveVoiceSendAsFile,
 } from '@/common/utils/resolve-send-as-file';
 import { formatUserBotError } from '../errors/bot-error.mapper';
+import { generationErrorContext } from '../errors/provider-refusal';
 
 type BotContext = Context & { session: BotSession };
 
@@ -3654,6 +3655,8 @@ async function runGeneration(
 ) {
     if (!ctx.from) return;
 
+    const errorContext = generationErrorContext(toolId, input);
+
     if (isVideoFlowTool(toolId)) {
         input = {
             ...input,
@@ -4045,7 +4048,7 @@ async function runGeneration(
             });
             return;
         }
-        await ctx.reply(formatUserBotError(error, i18n), {
+        await ctx.reply(formatUserBotError(error, i18n, errorContext), {
             parse_mode: 'HTML',
         });
     } finally {

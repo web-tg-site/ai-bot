@@ -30,6 +30,7 @@ async function replyGenerationError(
     ctx: BotContext,
     i18n: ReturnType<typeof getI18nForUser>,
     error: unknown,
+    toolId: AiToolId,
 ) {
     const message = error instanceof Error ? error.message : 'Ошибка запуска';
     if (message === 'INSUFFICIENT_TOKENS') {
@@ -38,9 +39,12 @@ async function replyGenerationError(
         });
         return;
     }
-    await ctx.reply(i18n.aiResult.error(toUserFacingError(message, i18n)), {
-        parse_mode: 'HTML',
-    });
+    await ctx.reply(
+        i18n.aiResult.error(toUserFacingError(message, i18n, { toolId })),
+        {
+            parse_mode: 'HTML',
+        },
+    );
 }
 
 /**
@@ -216,7 +220,7 @@ async function runImmediateMjAction(
             input,
         });
     } catch (error) {
-        await replyGenerationError(ctx, i18n, error);
+        await replyGenerationError(ctx, i18n, error, AiToolId.MIDJOURNEY);
     }
 }
 
@@ -315,7 +319,7 @@ async function runImmediateSunoAction(
             input,
         });
     } catch (error) {
-        await replyGenerationError(ctx, i18n, error);
+        await replyGenerationError(ctx, i18n, error, AiToolId.SUNO);
     }
 }
 
@@ -426,7 +430,7 @@ export async function tryHandlePendingApiframeFollowUp(
                 input,
             });
         } catch (error) {
-            await replyGenerationError(ctx, i18n, error);
+            await replyGenerationError(ctx, i18n, error, AiToolId.MIDJOURNEY);
         }
         return true;
     }
@@ -474,7 +478,7 @@ export async function tryHandlePendingApiframeFollowUp(
                 input,
             });
         } catch (error) {
-            await replyGenerationError(ctx, i18n, error);
+            await replyGenerationError(ctx, i18n, error, AiToolId.SUNO);
         }
         return true;
     }

@@ -70,7 +70,11 @@ import { prepareUploadMedia } from '@/common/utils/prepare-upload-media';
 import { getI18n } from '@/common/services/bot/i18n';
 import { normalizeFluxImageMode } from '@/common/config/flux-image-modes.config';
 import { sunoCoverSourceTags } from '@/common/config/suno-audio.config';
-import { toUserFacingError } from '@/common/services/bot/errors/bot-error.mapper';
+import {
+    toStoredJobErrorText,
+    toUserFacingError,
+} from '@/common/services/bot/errors/bot-error.mapper';
+import { generationErrorContext } from '@/common/services/bot/errors/provider-refusal';
 import { stripAttachmentMentionManifest } from '@/common/services/bot/utils/image-references';
 import {
     formatMiniAppSendMessage,
@@ -747,7 +751,16 @@ export class AiController {
             }
 
             throw new HttpException(
-                { error: toUserFacingError(message) },
+                {
+                    error: toUserFacingError(
+                        message,
+                        getI18n(),
+                        generationErrorContext(body.toolId, {
+                            prompt: body.prompt,
+                            files: fileInputs,
+                        }),
+                    ),
+                },
                 HttpStatus.BAD_REQUEST,
             );
         }
@@ -792,7 +805,7 @@ export class AiController {
                 resultJson: job.resultJson ?? undefined,
                 providerJobId: job.providerJobId,
                 errorMessage: job.errorMessage
-                    ? toUserFacingError(job.errorMessage, getI18n())
+                    ? toStoredJobErrorText(job.errorMessage)
                     : job.errorMessage,
                 tokenCost: job.tokenCost,
                 prompt: stripAttachmentMentionManifest(job.prompt ?? ''),
@@ -1102,7 +1115,7 @@ export class AiController {
             resultJson: job.resultJson ?? undefined,
             providerJobId: job.providerJobId,
             errorMessage: job.errorMessage
-                ? toUserFacingError(job.errorMessage, getI18n())
+                ? toStoredJobErrorText(job.errorMessage)
                 : job.errorMessage,
             tokenCost: job.tokenCost,
             prompt: stripAttachmentMentionManifest(job.prompt ?? ''),
