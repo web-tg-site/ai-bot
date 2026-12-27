@@ -25,6 +25,7 @@ import {
 } from '@/common/services/ai';
 import { RedisService } from '@/common/services/redis';
 import { TelegramStarsService } from '@/common/services/telegram-stars';
+import { PromoService } from '@/common/promo/promo.service';
 import { bufferToInputFile } from './utils/download-telegram-file';
 import { deliverVideoBuffer } from './utils/media-delivery';
 import {
@@ -57,6 +58,7 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
         private readonly redisService: RedisService,
         private readonly telegramStarsService: TelegramStarsService,
         private readonly elevenLabsVoicePreviewService: ElevenLabsVoicePreviewService,
+        private readonly promoService: PromoService,
     ) {
         const token = this.configService.get<string>('TELEGRAM_BOT_TOKEN');
 
@@ -334,6 +336,7 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
             telegramStarsService: this.telegramStarsService,
             elevenLabsVoicePreviewService: this.elevenLabsVoicePreviewService,
             redisService: this.redisService,
+            promoService: this.promoService,
         });
     }
 }

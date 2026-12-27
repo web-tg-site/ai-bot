@@ -56,6 +56,7 @@ export const ru: I18nBundle = {
         support: 'Техподдержка',
         settings: '⚙️ Настройки',
         subsTariffs: 'Тарифы подписок',
+        promo: '🎁 Ввести промокод',
         freeWeek: '1 Неделя БЕСПЛАТНО',
         activateTrial: 'Активировать тестовый доступ',
         telegram: 'Telegram',
@@ -296,6 +297,15 @@ ${getTariffIncludesText(type, plan, ru)}
 
 Нажмите кнопку ниже, чтобы оплатить Telegram Stars.`;
         },
+    },
+    promo: {
+        ask: '🎁 <b>Промокод</b>\n\nОтправьте код одним сообщением.',
+        failed: (reason) =>
+            `❌ ${reason}\n\nОтправьте другой код или нажмите «Назад».`,
+        applied: (text) => `✅ ${text}`,
+        active: (code, label) => `🎁 Промокод ${code}: ${label}`,
+        starsPrice: (before, after) =>
+            `Цена: <s>${before} ⭐</s> <b>${after} ⭐</b>`,
     },
     freeSub: {
         unavailable:

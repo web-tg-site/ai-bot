@@ -11,6 +11,7 @@ import {
     SubscribePlan,
     SubscribeType,
 } from '@/generated/prisma/enums';
+import { settlePromo, promoStillPayable } from '@/common/promo/promo-usage';
 import { BOT_NAME } from '@/common/config';
 import type { ProcessInvoicePaidResult } from '@/common/services/payment/payment.types';
 
@@ -19,6 +20,7 @@ export type CreateStarsInvoiceParams = {
     subscribeType: SubscribeType;
     subscribePlan: SubscribePlan;
     amountStars: number;
+    promoId?: string;
     periodLabel: string;
     tariffLabel: string;
 };
@@ -83,6 +85,7 @@ export class TelegramStarsService {
                 subscribeType: params.subscribeType,
                 subscribePlan: params.subscribePlan,
                 amountStars: params.amountStars,
+                promoId: params.promoId,
             },
         });
 
@@ -148,6 +151,8 @@ export class TelegramStarsService {
             select: {
                 status: true,
                 provider: true,
+                userId: true,
+                promoId: true,
             },
         });
 
@@ -161,6 +166,10 @@ export class TelegramStarsService {
 
         if (payment.status !== PaymentStatus.PENDING) {
             return { ok: false, errorMessage: 'Payment expired' };
+        }
+
+        if (!(await promoStillPayable(this.prismaService, payment))) {
+            return { ok: false, errorMessage: 'Promo code already used' };
         }
 
         return { ok: true };
@@ -225,6 +234,7 @@ export class TelegramStarsService {
                     payment.subscribeType,
                     payment.subscribePlan,
                 );
+            await settlePromo(tx, payment);
 
             return {
                 status: 'activated' as const,

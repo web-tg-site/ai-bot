@@ -4,6 +4,9 @@ import {
     ForbiddenException,
     Get,
     Headers,
+    HttpCode,
+    HttpException,
+    HttpStatus,
     NotFoundException,
     Param,
     Post,
@@ -14,6 +17,7 @@ import {
     IsEmail,
     IsEnum,
     IsIn,
+    IsOptional,
     IsString,
     Matches,
     MaxLength,
@@ -21,7 +25,16 @@ import {
 import { timingSafeEqual } from 'node:crypto';
 import { AntilopayService } from '@/common/services/antilopay';
 import { BotService } from '@/common/services/bot';
-import { SUB_PLAN_TO_COST } from '@/common/services/bot/records';
+import {
+    appliedText,
+    isDiscount,
+    offerLabel,
+    priceTable,
+    quote,
+} from '@/common/promo/promo-price';
+import { PromoError } from '@/common/promo/promo-text';
+import { PromoService } from '@/common/promo/promo.service';
+import type { PaidType } from '@/common/tariffs/tariff-config';
 import { PrismaService } from '@/common/services/prisma';
 import {
     ShkeeperService,
@@ -40,10 +53,27 @@ class WebsiteCheckoutDto {
     username!: string;
 
     @IsIn([SubscribeType.LITE, SubscribeType.PRO, SubscribeType.BUSINESS])
-    subscribeType!: SubscribeType;
+    subscribeType!: PaidType;
 
     @IsEnum(SubscribePlan)
     subscribePlan!: SubscribePlan;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(64)
+    promoCode?: string;
+}
+
+class WebsitePromoDto {
+    @IsString()
+    @MaxLength(64)
+    code!: string;
+}
+
+class WebsitePromoGiftDto extends WebsitePromoDto {
+    @IsString()
+    @Matches(/^@?[a-zA-Z0-9_]{1,32}$/)
+    username!: string;
 }
 
 class WebsiteSbpCheckoutDto extends WebsiteCheckoutDto {
@@ -65,6 +95,7 @@ export class WebsitePaymentsController {
         private readonly prisma: PrismaService,
         private readonly antilopay: AntilopayService,
         private readonly shkeeper: ShkeeperService,
+        private readonly promos: PromoService,
     ) {}
 
     @Post('antilopay/website')
@@ -76,14 +107,15 @@ export class WebsitePaymentsController {
         if (!this.antilopay.isConfigured())
             throw new ServiceUnavailableException();
 
-        const userId = await this.findRecipient(body.username);
+        const { id: userId } = await this.findRecipient(body.username);
+        const { rub, promoId } = await this.priceFor(userId, body);
         return this.antilopay.createCheckoutSession({
             userId,
             email: body.email,
             subscribeType: body.subscribeType,
             subscribePlan: body.subscribePlan,
-            amountRub:
-                SUB_PLAN_TO_COST[body.subscribePlan][body.subscribeType].rub,
+            amountRub: rub,
+            promoId,
         });
     }
 
@@ -99,12 +131,14 @@ export class WebsitePaymentsController {
         @Body() body: WebsiteUsdtCheckoutDto,
     ) {
         this.authorize(auth);
-        const userId = await this.findRecipient(body.username);
+        const { id: userId } = await this.findRecipient(body.username);
+        const { usdt, promoId } = await this.priceFor(userId, body);
         return this.shkeeper.createSubscriptionInvoice({
             userId,
             subscribeType: body.subscribeType,
             subscribePlan: body.subscribePlan,
             network: body.network,
+            promo: promoId ? { id: promoId, usdt } : undefined,
         });
     }
 
@@ -127,6 +161,73 @@ export class WebsitePaymentsController {
         return this.shkeeper.toCryptoInvoice(payment);
     }
 
+    /** Shows what a code gives before the buyer names an account. */
+    @Post('website/promo')
+    @HttpCode(200)
+    async checkPromo(
+        @Headers('authorization') auth: string | undefined,
+        @Headers('x-endora-client-ip') ip: string | undefined,
+        @Body() body: WebsitePromoDto,
+    ) {
+        this.authorize(auth);
+        const promo = await this.promoErrors(() =>
+            this.promos.find(body.code, `ip:${ip ?? ''}`),
+        );
+        return {
+            code: promo.code,
+            label: offerLabel(promo, 'ru'),
+            // Without prices the code is a gift and is activated at once.
+            prices: isDiscount(promo.kind) ? priceTable(promo) : null,
+        };
+    }
+
+    @Post('website/promo/activate')
+    @HttpCode(200)
+    async activatePromo(
+        @Headers('authorization') auth: string | undefined,
+        @Headers('x-endora-client-ip') ip: string | undefined,
+        @Body() body: WebsitePromoGiftDto,
+    ) {
+        this.authorize(auth);
+        const user = await this.findRecipient(body.username);
+        const applied = await this.promoErrors(() =>
+            this.promos.apply(body.code, `ip:${ip ?? ''}`, user.id),
+        );
+        const lang = user.language === 'EN' ? 'en' : 'ru';
+        // The code is already used: a failed message must not look like an error.
+        await this.bot
+            .sendMessage(user.telegramId, `🎁 ${appliedText(applied, lang)}`)
+            .catch(() => undefined);
+        return { message: appliedText(applied, 'ru') };
+    }
+
+    private async priceFor(userId: string, body: WebsiteCheckoutDto) {
+        const { promoCode, subscribeType, subscribePlan } = body;
+        if (!promoCode) return quote(null, subscribeType, subscribePlan);
+        return this.promoErrors(async () => {
+            const promo = await this.promos.find(
+                promoCode,
+                `user:${userId}`,
+                userId,
+            );
+            const price = quote(promo, subscribeType, subscribePlan);
+            if (!price.promoId) throw new PromoError('NOT_FOR_TARIFF');
+            return price;
+        });
+    }
+
+    private async promoErrors<T>(action: () => Promise<T>): Promise<T> {
+        try {
+            return await action();
+        } catch (error) {
+            if (!(error instanceof PromoError)) throw error;
+            throw new HttpException(
+                { error: error.text('ru') },
+                HttpStatus.UNPROCESSABLE_ENTITY,
+            );
+        }
+    }
+
     private authorize(auth: string | undefined) {
         const secret = this.config.get<string>('WEBSITE_CHECKOUT_SECRET');
         if (!secret) throw new ServiceUnavailableException();
@@ -146,13 +247,13 @@ export class WebsitePaymentsController {
             where: {
                 telegramUsername: { equals: username, mode: 'insensitive' },
             },
-            select: { id: true, telegramId: true },
+            select: { id: true, telegramId: true, language: true },
         });
         for (const user of candidates) {
             const currentUsername = await this.bot.getPrivateChatUsername(
                 user.telegramId,
             );
-            if (currentUsername?.toLowerCase() === username) return user.id;
+            if (currentUsername?.toLowerCase() === username) return user;
         }
         throw new NotFoundException();
     }

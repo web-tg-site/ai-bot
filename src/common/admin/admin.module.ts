@@ -5,6 +5,7 @@ import { UserModule } from '@/common/models/user';
 import { AdminAuthService } from './admin-auth.service';
 import { AdminAuditService } from './admin-audit.service';
 import { AdminController } from './admin.controller';
+import { AdminPromosController } from './admin-promos.controller';
 import { AdminTariffsController } from './admin-tariffs.controller';
 import { AdminTeamController } from './admin-team.controller';
 import { TariffsModule } from '@/common/tariffs/tariffs.module';
@@ -14,7 +15,12 @@ import { AdminStatsService } from './admin-stats.service';
 
 @Module({
     imports: [ConfigModule, PrismaModule, UserModule, TariffsModule],
-    controllers: [AdminController, AdminTeamController, AdminTariffsController],
+    controllers: [
+        AdminController,
+        AdminTeamController,
+        AdminTariffsController,
+        AdminPromosController,
+    ],
     providers: [
         AdminAuthService,
         AdminAuditService,

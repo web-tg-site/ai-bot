@@ -6,6 +6,7 @@ import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { firstValueFrom } from 'rxjs';
 import { PrismaService } from '@/common/services/prisma';
 import { UserModelService } from '@/common/models/user';
+import { settlePromo, promoStillPayable } from '@/common/promo/promo-usage';
 import {
     PaymentProvider,
     PaymentStatus,
@@ -47,6 +48,7 @@ export type CreateAntilopayCheckoutParams = {
     subscribeType: SubscribeType;
     subscribePlan: SubscribePlan;
     amountRub: number;
+    promoId?: string;
 };
 
 export type CreateAntilopayCheckoutResult = {
@@ -378,6 +380,7 @@ export class AntilopayService {
                 subscribeType: params.subscribeType,
                 subscribePlan: params.subscribePlan,
                 amountRub: String(params.amountRub),
+                promoId: params.promoId,
                 receiptEmail: params.email,
             },
         });
@@ -428,6 +431,10 @@ export class AntilopayService {
                 return check.payment_url;
             }
             throw new Error('Payment already created but URL is unavailable');
+        }
+
+        if (!(await promoStillPayable(this.prismaService, payment))) {
+            throw new Error('Promo code already used');
         }
 
         const email = payment.receiptEmail ?? payment.user.email;
@@ -572,6 +579,7 @@ export class AntilopayService {
                     payment.subscribeType,
                     payment.subscribePlan,
                 );
+            await settlePromo(tx, payment);
 
             return {
                 status: 'activated' as const,

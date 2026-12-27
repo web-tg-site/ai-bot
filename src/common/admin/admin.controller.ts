@@ -458,6 +458,7 @@ export class AdminController {
                     amountRub: true,
                     amountUsd: true,
                     amountStars: true,
+                    promo: { select: { code: true } },
                     shkeeperNetwork: true,
                     createdAt: true,
                     paidAt: true,

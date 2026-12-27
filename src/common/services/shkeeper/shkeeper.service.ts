@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { settlePromo } from '@/common/promo/promo-usage';
 import {
     BadGatewayException,
     BadRequestException,
@@ -172,6 +173,8 @@ export class ShkeeperService {
         subscribeType: SubscribeType;
         subscribePlan: SubscribePlan;
         network: ShkeeperNetwork;
+        /** Set with a discount: the price is then not the list one. */
+        promo?: { id: string; usdt: number };
     }): Promise<CryptoInvoice> {
         if (
             !new Set<SubscribeType>([
@@ -191,6 +194,7 @@ export class ShkeeperService {
             subscribeType: params.subscribeType,
             subscribePlan: params.subscribePlan,
             shkeeperNetwork: params.network,
+            promoId: params.promo?.id ?? null,
         };
         const pendingQuery = {
             where: pendingWhere,
@@ -202,7 +206,9 @@ export class ShkeeperService {
 
         this.assertConfigured();
         const amountUsd = String(
-            SUB_PLAN_TO_COST[params.subscribePlan][params.subscribeType].usdt,
+            params.promo?.usdt ??
+                SUB_PLAN_TO_COST[params.subscribePlan][params.subscribeType]
+                    .usdt,
         );
         if (decimal(amountUsd) === 0n)
             throw new BadRequestException('Invalid tariff price');
@@ -224,6 +230,7 @@ export class ShkeeperService {
                     subscribeType: params.subscribeType,
                     subscribePlan: params.subscribePlan,
                     amountUsd,
+                    promoId: params.promo?.id ?? null,
                     shkeeperNetwork: params.network,
                     shkeeperReceivedCrypto: '0',
                 },
@@ -389,6 +396,7 @@ export class ShkeeperService {
                     current.subscribeType,
                     current.subscribePlan,
                 );
+            await settlePromo(tx, current);
             return {
                 status: 'activated' as const,
                 telegramId: current.user.telegramId,

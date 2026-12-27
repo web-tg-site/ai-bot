@@ -76,7 +76,8 @@ export class SubscriptionsController {
             subscriptionEndsAt: getDateEndSubToDb(7),
             isSubscriptionActive: true,
             lastSubscriptionType: SubscribeType.FREE,
-            tokenLeft: TRIAL_TOKENS,
+            // Tokens from a promo code stay.
+            tokenLeft: { increment: TRIAL_TOKENS },
         });
 
         const updated = await this.userModelService.getUserByTelegramId(

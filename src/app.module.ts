@@ -26,6 +26,7 @@ import { WebsitePaymentsController } from '@/common/controllers/website-payments
 import { ShkeeperController } from '@/common/controllers/shkeeper.controller';
 import { AntilopayModule } from '@/common/services/antilopay';
 import { TelegramStarsModule } from '@/common/services/telegram-stars';
+import { PromoModule } from '@/common/promo/promo.module';
 import { PaymentCron } from '@/common/crons/payment';
 
 @Module({
@@ -47,6 +48,7 @@ import { PaymentCron } from '@/common/crons/payment';
         ShkeeperModule,
         AntilopayModule,
         TelegramStarsModule,
+        PromoModule,
         AuthModule,
         MiniAppModule,
         AdminModule,

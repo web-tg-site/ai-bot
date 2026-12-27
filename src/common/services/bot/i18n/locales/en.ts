@@ -56,6 +56,7 @@ export const en: I18nBundle = {
         support: 'Support',
         settings: '⚙️ Settings',
         subsTariffs: 'Subscription plans',
+        promo: '🎁 Enter promo code',
         freeWeek: '1 Week FREE',
         activateTrial: 'Activate trial access',
         telegram: 'Telegram',
@@ -295,6 +296,15 @@ ${getTariffIncludesText(type, plan, en)}
 
 Tap the button below to pay with Telegram Stars.`;
         },
+    },
+    promo: {
+        ask: '🎁 <b>Promo code</b>\n\nSend the code in one message.',
+        failed: (reason) =>
+            `❌ ${reason}\n\nSend another code or press “Back”.`,
+        applied: (text) => `✅ ${text}`,
+        active: (code, label) => `🎁 Promo code ${code}: ${label}`,
+        starsPrice: (before, after) =>
+            `Price: <s>${before} ⭐</s> <b>${after} ⭐</b>`,
     },
     freeSub: {
         unavailable:

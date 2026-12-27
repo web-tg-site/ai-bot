@@ -21,6 +21,7 @@ export async function showHome(
     const botCtx = ctx as BotContext;
     if (botCtx.session) {
         botCtx.session.pendingTechSupport = undefined;
+        botCtx.session.pendingPromo = undefined;
     }
     if (botCtx.session?.ai) {
         resetAiSessionPreservingGpt(botCtx.session);

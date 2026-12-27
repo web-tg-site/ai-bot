@@ -18,6 +18,9 @@ import type { ShkeeperNetwork } from '@/common/services/shkeeper';
 import { AntilopayService } from '@/common/services/antilopay';
 import { TelegramStarsService } from '@/common/services/telegram-stars';
 import { SUB_PLAN_TO_COST } from '@/common/services/bot/records';
+import { PromoService } from '@/common/promo/promo.service';
+import { quote } from '@/common/promo/promo-price';
+import type { PaidType } from '@/common/tariffs/tariff-config';
 import { getI18nForUser } from '@/common/services/bot/i18n';
 import { toUserFacingError } from '@/common/services/bot/errors/bot-error.mapper';
 import {
@@ -59,6 +62,7 @@ export class PaymentsController {
         private readonly shkeeperService: ShkeeperService,
         private readonly antilopayService: AntilopayService,
         private readonly telegramStarsService: TelegramStarsService,
+        private readonly promoService: PromoService,
     ) {}
 
     @Get('shkeeper/networks')
@@ -72,16 +76,18 @@ export class PaymentsController {
     }
 
     @Post('shkeeper')
-    createShkeeper(
+    async createShkeeper(
         @CurrentUser() current: CurrentUserPayload,
         @Body() body: CreateShkeeperPaymentDto,
     ) {
         this.assertPaidTariff(body.subscribeType, body.subscribePlan);
+        const { usdt, promoId } = await this.priceFor(current.id, body);
         return this.shkeeperService.createSubscriptionInvoice({
             userId: current.id,
             subscribeType: body.subscribeType,
             subscribePlan: body.subscribePlan,
             network: body.network,
+            promo: promoId ? { id: promoId, usdt } : undefined,
         });
     }
 
@@ -124,8 +130,7 @@ export class PaymentsController {
             );
         }
 
-        const amountRub =
-            SUB_PLAN_TO_COST[body.subscribePlan][body.subscribeType].rub;
+        const { rub: amountRub, promoId } = await this.priceFor(user.id, body);
 
         try {
             const session = await this.antilopayService.createCheckoutSession({
@@ -134,6 +139,7 @@ export class PaymentsController {
                 subscribeType: body.subscribeType,
                 subscribePlan: body.subscribePlan,
                 amountRub,
+                promoId,
             });
 
             return {
@@ -180,8 +186,10 @@ export class PaymentsController {
         }
 
         const i18n = getI18nForUser(user);
-        const amountStars =
-            SUB_PLAN_TO_COST[body.subscribePlan][body.subscribeType].stars;
+        const { stars: amountStars, promoId } = await this.priceFor(
+            user.id,
+            body,
+        );
 
         try {
             const invoice =
@@ -190,6 +198,7 @@ export class PaymentsController {
                     subscribeType: body.subscribeType,
                     subscribePlan: body.subscribePlan,
                     amountStars,
+                    promoId,
                     periodLabel:
                         i18n.records.subPlanToPeriod[body.subscribePlan],
                     tariffLabel: i18n.records.subTypeToText[body.subscribeType],
@@ -254,6 +263,15 @@ export class PaymentsController {
             createdAt: payment.createdAt,
             paidAt: payment.paidAt,
         };
+    }
+
+    /** The price with the discount this user has entered, if any. */
+    private async priceFor(userId: string, body: CreatePaymentDto) {
+        return quote(
+            await this.promoService.activeDiscount(userId),
+            body.subscribeType as PaidType,
+            body.subscribePlan,
+        );
     }
 
     private assertPaidTariff(type: SubscribeType, plan: SubscribePlan) {

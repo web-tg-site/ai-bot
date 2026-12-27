@@ -7,6 +7,7 @@ import {
     periodLabel,
     PLANS,
 } from '@/common/tariffs/tariff-config';
+import { type PromoOffer, priceOf } from '@/common/promo/promo-price';
 import { formatRub } from '../utils/format-rub';
 
 /**
@@ -26,8 +27,12 @@ const TARIFF_TEXT =
     /^(?:LITE|PRO|BUSINESS) (?:[\d ]+ ₽ \| [\d .]+ USDT \| )?[\d ]+ ⭐$/;
 const STARS_TEXT = /^Stars [\d ]+ ⭐(?: · .+)?$/;
 
-export function tariffButtonLabel(plan: SubscribePlan, type: PaidType) {
-    const { rub, usdt, stars } = currentTariffs().tariffs[type].prices[plan];
+export function tariffButtonLabel(
+    plan: SubscribePlan,
+    type: PaidType,
+    promo: PromoOffer | null = null,
+) {
+    const { rub, usdt, stars } = priceOf(promo, type, plan);
     return `${type} ${formatRub(rub)} ₽ | ${formatRub(usdt)} USDT | ${formatRub(stars)} ⭐`;
 }
 
@@ -36,13 +41,16 @@ export function starsButtonLabel(
     plan: SubscribePlan,
     type: PaidType,
     lang: 'ru' | 'en',
+    promo: PromoOffer | null = null,
 ) {
-    const { periods, tariffs } = currentTariffs();
-    return `Stars ${formatRub(tariffs[type].prices[plan].stars)} ⭐ · ${type}, ${periodLabel(periods[plan], lang)}`;
+    const { periods } = currentTariffs();
+    return `Stars ${formatRub(priceOf(promo, type, plan).stars)} ⭐ · ${type}, ${periodLabel(periods[plan], lang)}`;
 }
 
+/** With a discount both its prices and the list ones are recognized. */
 export function parseTariffButton(
     text: string | undefined,
+    promo: PromoOffer | null = null,
 ): TariffButton | null {
     if (!text) return null;
     const { periods, tariffs } = currentTariffs();
@@ -65,12 +73,22 @@ export function parseTariffButton(
     const pairs = PLANS.flatMap((plan) =>
         PAID_TYPES.map((type) => ({ plan, type })),
     );
-    const found = pairs.find(({ plan, type }) =>
-        isTariff
-            ? tariffButtonLabel(plan, type) === text
-            : LANGS.some((lang) => starsButtonLabel(plan, type, lang) === text),
-    );
-    if (found) return { kind: isTariff ? 'tariff' : 'stars', ...found };
+    const found = (promo ? [promo, null] : [null])
+        .flatMap((offer) => pairs.map((pair) => ({ ...pair, offer })))
+        .find(({ plan, type, offer }) =>
+            isTariff
+                ? tariffButtonLabel(plan, type, offer) === text
+                : LANGS.some(
+                      (lang) =>
+                          starsButtonLabel(plan, type, lang, offer) === text,
+                  ),
+        );
+    if (found)
+        return {
+            kind: isTariff ? 'tariff' : 'stars',
+            plan: found.plan,
+            type: found.type,
+        };
 
     if (!isTariff) {
         // "Stars 2 990 ⭐": keyboards sent before the label had the tariff name.

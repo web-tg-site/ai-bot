@@ -138,11 +138,58 @@ model User {
   savedPrompts SavedPrompt[]
   savedVoices  SavedVoice[]
   tokenGrants  TokenGrant[]
+  /// Discount code entered but not yet spent on a payment.
+  promoId      String?
+  promo        PromoCode? @relation(fields: [promoId], references: [id])
+  promoRedemptions PromoRedemption[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("users")
+}
+
+enum PromoKind {
+  TOKENS
+  TARIFF
+  PERCENT
+  RUBLES
+}
+
+model PromoCode {
+  id            String         @id @default(uuid())
+  /// Upper case; matched without regard to case.
+  code          String         @unique
+  kind          PromoKind
+  /// Tokens, percent or rubles; null for TARIFF.
+  value         Int?
+  subscribeType SubscribeType?
+  subscribePlan SubscribePlan?
+  expiresAt     DateTime?
+  maxUses       Int?
+  isActive      Boolean        @default(true)
+
+  redemptions PromoRedemption[]
+  payments    Payment[]
+  users       User[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("promo_codes")
+}
+
+/// A used code. A discount is used once its payment is made.
+model PromoRedemption {
+  id        String    @id @default(uuid())
+  promo     PromoCode @relation(fields: [promoId], references: [id], onDelete: Cascade)
+  promoId   String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  createdAt DateTime  @default(now())
+
+  @@unique([promoId, userId])
+  @@map("promo_redemptions")
 }
 
 /// One monthly share of the tokens of a paid period. Written for the whole
@@ -217,6 +264,9 @@ model Payment {
   paidAt                   DateTime?
   /// Cleared out of the CRM and its statistics; ignored once PAID.
   hiddenAt                 DateTime?
+  /// Discount already included in the amount.
+  promoId                  String?
+  promo                    PromoCode?      @relation(fields: [promoId], references: [id])
   createdAt                DateTime        @default(now())
 
   @@index([provider, status, shkeeperLastCheckedAt, createdAt])

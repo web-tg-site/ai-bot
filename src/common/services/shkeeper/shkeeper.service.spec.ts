@@ -40,6 +40,7 @@ const basePayment = (): Payment => ({
     antilopayLastCheckedAt: null,
     shkeeperLastCheckedAt: null,
     hiddenAt: null,
+    promoId: null,
 });
 // Pinned upstream Invoice.to_json/Transaction.to_json: fiat fields belong only to the invoice.
 const providerInvoice = (status = 'PAID', amount = '37.010000') => ({
@@ -402,6 +403,7 @@ describe('ShkeeperService', () => {
                     subscribeType: 'LITE',
                     subscribePlan: 'MONTHLY',
                     shkeeperNetwork: 'ton',
+                    promoId: null,
                 },
             }),
         );

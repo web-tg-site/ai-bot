@@ -17,6 +17,7 @@ import { PrismaService } from '@/common/services/prisma';
 import { AntilopayService } from '@/common/services/antilopay';
 import { TelegramStarsService } from '@/common/services/telegram-stars';
 import { BotService } from '@/common/services/bot';
+import { PromoService } from '@/common/promo/promo.service';
 import type { Payment } from '@/generated/prisma/client';
 
 jest.mock('@/common/services/bot', () => ({ BotService: class BotService {} }));
@@ -76,6 +77,10 @@ describe('SHKeeper payment HTTP contract', () => {
                 { provide: BotService, useValue: bot },
                 { provide: AntilopayService, useValue: {} },
                 { provide: TelegramStarsService, useValue: {} },
+                {
+                    provide: PromoService,
+                    useValue: { activeDiscount: () => Promise.resolve(null) },
+                },
             ],
         })
             .overrideGuard(TelegramJwtGuard)
@@ -251,6 +256,7 @@ describe('SHKeeper payment HTTP contract', () => {
                     subscribeType: 'LITE',
                     subscribePlan: 'MONTHLY',
                     shkeeperNetwork: 'ton',
+                    promoId: null,
                 },
             }),
         );

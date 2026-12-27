@@ -21,6 +21,7 @@ export type I18nBundle = {
         support: string;
         settings: string;
         subsTariffs: string;
+        promo: string;
         freeWeek: string;
         activateTrial: string;
         telegram: string;
@@ -108,6 +109,15 @@ export type I18nBundle = {
         chooseSub: string;
         subTextForPeriod: (plan: SubscribePlan) => string;
         subTextForSubType: (type: PaidType, plan: SubscribePlan) => string;
+    };
+    promo: {
+        ask: string;
+        /** Shown after a wrong code; the next message is tried again. */
+        failed: (reason: string) => string;
+        applied: (text: string) => string;
+        /** Added to the tariff texts while a discount is active. */
+        active: (code: string, label: string) => string;
+        starsPrice: (before: string, after: string) => string;
     };
     freeSub: {
         unavailable: string;

@@ -13,6 +13,8 @@ import {
 import { TelegramStarsService } from '@/common/services/telegram-stars';
 import { RedisService } from '@/common/services/redis';
 
+import { PromoService } from '@/common/promo/promo.service';
+
 export type BotHandlerDeps = {
     userModelService: UserModelService;
     gptConversationModelService: GptConversationModelService;
@@ -26,4 +28,5 @@ export type BotHandlerDeps = {
     telegramStarsService: TelegramStarsService;
     elevenLabsVoicePreviewService: ElevenLabsVoicePreviewService;
     redisService: RedisService;
+    promoService: PromoService;
 };

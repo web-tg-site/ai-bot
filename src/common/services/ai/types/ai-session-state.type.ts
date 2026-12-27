@@ -28,6 +28,8 @@ export type StoredReference = StoredVoiceSample & { id: string };
 
 export type BotSession = {
     pendingTechSupport?: boolean;
+    /** The next text message is a promo code. */
+    pendingPromo?: boolean;
     ai?: {
         activeToolId?: AiToolId;
         step: AiSessionStep;
