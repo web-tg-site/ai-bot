@@ -186,7 +186,7 @@ export function classifyBotError(rawMessage: string): BotErrorCode {
 }
 
 const CONTENT_POLICY_PATTERN =
-    /blocked the request|request blocked|blocked due to|blocked by|content polic(?:y|ies)|prohibited content|safety filter|moderation|sensitive.?content/i;
+    /blocked the request|request blocked|blocked due to|blocked by|content polic(?:y|ies)|prohibited content|safety filter|moderation|sensitive.?content|risk control/i;
 
 /** 400 + blocked/rejected/prohibited — typical provider content refusals. */
 const CONTENT_POLICY_400_PATTERN =

@@ -73,6 +73,7 @@ describe('bot-error.mapper', () => {
             'IMAGE_SAFETY violation',
             '400: Request blocked due to prohibited content policies. Please modify your request and try again.',
             'Request blocked due to prohibited content',
+            'Kling task failed: Failure to pass the risk control system',
         ])('CONTENT_POLICY: %s', (msg) => {
             expect(classifyBotError(msg)).toBe(BotErrorCode.CONTENT_POLICY);
         });
