@@ -19,7 +19,7 @@ export const registerGlobalHandler = (bot: Telegraf, deps: BotHandlerDeps) => {
     registerStartHandler(bot, deps.userModelService);
     registerTestSubHandler(bot, deps.userModelService);
     registerAiHandler(bot, deps);
-    registerSupportHandler(bot, deps.userModelService);
+    registerSupportHandler(bot, deps.userModelService, deps.supportService);
     registerSubHandler(bot, deps);
     registerStarsPaymentHandler(bot, deps);
     registerAiToolHandlers(bot, deps);

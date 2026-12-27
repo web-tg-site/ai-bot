@@ -20,9 +20,12 @@ import {
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { assertSiteSecret } from '@/common/auth/site-secret';
 import { MailService } from '@/common/mail/mail.service';
+import { SupportService } from '@/common/support/support.service';
+import { SupportSource } from '@/generated/prisma/enums';
 import { BotService } from '@/common/services/bot';
 import {
     SUPPORT_EMAIL,
+    supportTicketUrl,
     TECH_SUPPORT_CHAT_ID,
 } from '@/common/services/bot/utils/format-tech-support';
 
@@ -50,7 +53,7 @@ class SupportRequestDto {
     message!: string;
 }
 
-/** Requests from the support form: to the mailbox and to the support chat. */
+/** Requests from the support form: to the CRM, the mailbox and the support chat. */
 @Controller('api/website/support')
 export class WebsiteSupportController {
     private readonly recent: { ip: string; at: number }[] = [];
@@ -59,6 +62,7 @@ export class WebsiteSupportController {
         private readonly config: ConfigService,
         private readonly mail: MailService,
         private readonly bot: BotService,
+        private readonly support: SupportService,
         @InjectPinoLogger(WebsiteSupportController.name)
         private readonly logger: PinoLogger,
     ) {}
@@ -84,6 +88,24 @@ export class WebsiteSupportController {
             .filter((line) => line !== undefined)
             .join('\n');
 
+        const ticketId = await this.support
+            .receive({
+                source: SupportSource.SITE,
+                email,
+                username,
+                text: message,
+            })
+            .catch((err: unknown) => {
+                this.logger.error(
+                    { err: String(err) },
+                    'Support request was not saved',
+                );
+                return null;
+            });
+        const link = ticketId
+            ? `\n\nОтветить: ${supportTicketUrl(ticketId)}`
+            : '';
+
         const sent = await Promise.allSettled([
             this.mail.send({
                 // Not the mailbox itself: mail from yourself to yourself gets lost.
@@ -91,9 +113,9 @@ export class WebsiteSupportController {
                 to: SUPPORT_EMAIL,
                 replyTo: email,
                 subject: `Заявка с сайта: ${message.replace(/\s+/g, ' ').slice(0, 60)}`,
-                text,
+                text: text + link,
             }),
-            this.bot.sendMessage(String(TECH_SUPPORT_CHAT_ID), text, {
+            this.bot.sendMessage(String(TECH_SUPPORT_CHAT_ID), text + link, {
                 link_preview_options: { is_disabled: true },
             }),
         ]);
@@ -103,7 +125,7 @@ export class WebsiteSupportController {
                     { err: String(result.reason) },
                     'Support request delivery failed',
                 );
-        if (sent.every(({ status }) => status === 'rejected'))
+        if (!ticketId && sent.every(({ status }) => status === 'rejected'))
             throw new ServiceUnavailableException();
         return { ok: true };
     }

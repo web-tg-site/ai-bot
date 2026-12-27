@@ -134,6 +134,9 @@ export type I18nBundle = {
         telegramNotText: string;
         telegramTooShort: string;
         telegramSendFailed: string;
+        /** A message from the staff, sent as plain text. */
+        answer: (text: string) => string;
+        answerButton: string;
         email: string;
         privacyPolicy: string;
         userAgreement: string;

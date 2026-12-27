@@ -1,4 +1,6 @@
 import { UserModelService } from '@/common/models/user';
+import { SupportService } from '@/common/support/support.service';
+import { SupportSource } from '@/generated/prisma/enums';
 import { BotSession } from '@/common/services/ai';
 import { Context, Telegraf } from 'telegraf';
 import { getSupportInnerKeyboard, getSupportKeyboard } from '../keyboards';
@@ -8,6 +10,8 @@ import { enterTechSupport } from '../utils/enter-tech-support';
 import {
     formatTechSupportMessage,
     MIN_TECH_SUPPORT_TEXT_LENGTH,
+    SUPPORT_REPLY_ACTION,
+    supportTicketUrl,
     TECH_SUPPORT_CHAT_ID,
 } from '../utils/format-tech-support';
 import { showHome } from '../utils/show-home';
@@ -31,7 +35,13 @@ function clearPendingTechSupport(ctx: Context): void {
 export const registerSupportHandler = (
     bot: Telegraf,
     userModelService: UserModelService,
+    supportService: SupportService,
 ) => {
+    bot.action(SUPPORT_REPLY_ACTION, async (ctx) => {
+        await ctx.answerCbQuery();
+        await enterTechSupport(ctx, userModelService);
+    });
+
     registerLocalizedHears(
         bot,
         (i18n) => i18n.buttons.support,
@@ -197,13 +207,28 @@ export const registerSupportHandler = (
             return;
         }
 
-        try {
-            await ctx.telegram.sendMessage(
+        const { first_name, last_name, username } = ctx.from;
+        const ticketId = await supportService
+            .receive({
+                source: SupportSource.BOT,
+                telegramId: ctx.from.id.toString(),
+                name: [first_name, last_name].filter(Boolean).join(' '),
+                username,
+                text,
+            })
+            .catch(() => null);
+        const link = ticketId
+            ? `\n\nОтветить: ${supportTicketUrl(ticketId)}`
+            : '';
+        const delivered = await ctx.telegram
+            .sendMessage(
                 TECH_SUPPORT_CHAT_ID,
-                formatTechSupportMessage(ctx.from, text),
+                formatTechSupportMessage(ctx.from, text) + link,
                 { link_preview_options: { is_disabled: true } },
-            );
-        } catch {
+            )
+            .catch(() => null);
+        // One of the two is enough for the staff to see it.
+        if (!ticketId && !delivered) {
             await ctx.reply(i18n.support.telegramSendFailed, {
                 ...getSupportInnerKeyboard(i18n),
             });

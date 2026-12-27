@@ -3,6 +3,12 @@ export const SUPPORT_EMAIL = 'info@endora-ai.com';
 export const SUPPORT_FORM_URL = 'https://endora-ai.com/support';
 export const TECH_SUPPORT_START_PAYLOAD = 'support';
 
+/** The "Reply" button under an answer of the staff. */
+export const SUPPORT_REPLY_ACTION = 'support:reply';
+
+export const supportTicketUrl = (id: string) =>
+    `https://crm.endora-ai.com/support?id=${id}`;
+
 const MIN_TECH_SUPPORT_TEXT_LENGTH = 5;
 
 type TechSupportUser = {

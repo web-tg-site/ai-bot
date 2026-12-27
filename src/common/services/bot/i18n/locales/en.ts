@@ -381,6 +381,8 @@ Contact us directly — we'll help with anything from billing and subscriptions 
 We've received your request and will start working on your issue shortly. If we need any clarifying details, our manager will contact you. Thank you for your understanding — have a great day!`,
         telegramNotText: `Please send your request as text.`,
         telegramTooShort: `Message is too short. Please write at least 5 characters.`,
+        answer: (text) => `💬 ${BOT_NAME} support\n\n${text}`,
+        answerButton: 'Reply',
         telegramSendFailed: `Failed to send your request. Please try again later.`,
         email: `💬 <b>${BOT_NAME} support</b>
 

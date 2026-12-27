@@ -9,8 +9,11 @@ export type UserEmail = {
     /** Shown by mail apps next to the subject. */
     preheader: string;
     title: string;
-    lead: string;
-    hero: { value: string; caption: string; isCode?: boolean };
+    lead?: string;
+    hero?: { value: string; caption: string; isCode?: boolean };
+    /** Free text, line breaks are kept. */
+    message?: string;
+    quote?: { title: string; text: string };
     rows?: [label: string, value: string][];
     note?: string;
     button?: { text: string; url: string };
@@ -215,6 +218,22 @@ export const staffInviteEmail = (p: {
     reason: 'Вас добавили в команду Endora.',
 });
 
+export const supportReplyEmail = (p: {
+    answer: string;
+    question: string;
+}): UserEmail => ({
+    subject: 'Ответ поддержки Endora',
+    preheader: p.answer.replace(/\s+/g, ' ').slice(0, 120),
+    title: 'Ответ поддержки',
+    message: p.answer,
+    quote: { title: 'Вы писали', text: p.question },
+    note: 'Есть ещё вопросы? Ответьте на это письмо.',
+    reason: 'Вы оставили эту почту в обращении в поддержку Endora.',
+});
+
+/** Not every mail app understands white-space. */
+const multiline = (text: string) => escape(text).replace(/\n/g, '<br>');
+
 const row = (
     [label, value]: [string, string],
     index: number,
@@ -224,11 +243,14 @@ const row = (
 /** One layout for every letter to a user: mail apps need tables and inline styles. */
 export function renderUserEmail(email: UserEmail) {
     const { subject, preheader, title, lead, hero, rows, note, button } = email;
+    const { message, quote } = email;
 
     const text = [
         title,
         lead,
-        `${hero.value} (${hero.caption})`,
+        hero && `${hero.value} (${hero.caption})`,
+        message,
+        quote && `${quote.title}:\n${quote.text}`,
         rows?.map(([label, value]) => `${label}: ${value}`).join('\n'),
         note,
         button && `${button.text}: ${button.url}`,
@@ -237,10 +259,12 @@ export function renderUserEmail(email: UserEmail) {
         .filter(Boolean)
         .join('\n\n');
 
-    const heroSize = hero.value.length > 8 ? 44 : 60;
-    const heroHtml = hero.isCode
-        ? `<div style="display:inline-block;padding:18px 24px 18px 32px;background:#231f20;border:1px solid #f6561c;border-radius:16px;color:#ffffff;font-size:38px;line-height:1;font-weight:700;letter-spacing:8px;font-family:'SF Mono',Menlo,Consolas,monospace">${escape(hero.value)}</div>`
-        : `<div style="font-family:${HEADING};font-size:${heroSize}px;line-height:1;font-weight:500;letter-spacing:-1.5px;color:#ffffff">${escape(hero.value)}</div>`;
+    const heroSize = hero && hero.value.length > 8 ? 44 : 60;
+    const heroHtml = !hero
+        ? ''
+        : hero.isCode
+          ? `<div style="display:inline-block;padding:18px 24px 18px 32px;background:#231f20;border:1px solid #f6561c;border-radius:16px;color:#ffffff;font-size:38px;line-height:1;font-weight:700;letter-spacing:8px;font-family:'SF Mono',Menlo,Consolas,monospace">${escape(hero.value)}</div>`
+          : `<div style="font-family:${HEADING};font-size:${heroSize}px;line-height:1;font-weight:500;letter-spacing:-1.5px;color:#ffffff">${escape(hero.value)}</div>`;
 
     const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${escape(subject)}</title>
 <style>@font-face{font-family:'Fivo Sans';src:url(${SITE_URL}/fonts/FivoSans/FivoSans-Medium.otf) format('opentype');font-weight:500}</style></head>
@@ -251,9 +275,11 @@ export function renderUserEmail(email: UserEmail) {
 <tr><td align="center" style="padding:36px 28px 0"><img src="${LOGO_URL}" width="44" height="37" alt="Endora" style="display:block;border:0"></td></tr>
 <tr><td align="center" style="padding:24px 28px 0">
 <div style="font-family:${HEADING};font-size:26px;line-height:1.15;font-weight:500;letter-spacing:-0.4px;color:#ffffff">${escape(title)}</div>
-<div style="max-width:380px;padding-top:10px;text-wrap:balance;font-size:16px;line-height:1.5;color:#b3adad">${escape(lead)}</div>
+${lead ? `<div style="max-width:380px;padding-top:10px;text-wrap:balance;font-size:16px;line-height:1.5;color:#b3adad">${escape(lead)}</div>` : ''}
 </td></tr>
-<tr><td align="center" style="padding:36px 20px 0">${heroHtml}<div style="padding-top:12px;font-size:15px;line-height:1.4;color:#f6561c">${escape(hero.caption)}</div></td></tr>
+${hero ? `<tr><td align="center" style="padding:36px 20px 0">${heroHtml}<div style="padding-top:12px;font-size:15px;line-height:1.4;color:#f6561c">${escape(hero.caption)}</div></td></tr>` : ''}
+${message ? `<tr><td style="padding:28px 28px 0;font-size:16px;line-height:1.6;color:#ffffff">${multiline(message)}</td></tr>` : ''}
+${quote ? `<tr><td style="padding:28px 28px 0"><div style="padding:16px 20px;background:#231f20;border-radius:16px;font-size:14px;line-height:1.5;color:#9a9494"><span style="color:#7a7575">${escape(quote.title)}</span><br>${multiline(quote.text)}</div></td></tr>` : ''}
 ${rows ? `<tr><td style="padding:32px 28px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#231f20;border-radius:16px"><tr><td style="padding:4px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows.map(row).join('')}</table></td></tr></table></td></tr>` : ''}
 ${note ? `<tr><td align="center" style="padding:24px 36px 0;font-size:14px;line-height:1.5;color:#9a9494">${escape(note)}</td></tr>` : ''}
 ${button ? `<tr><td align="center" style="padding:28px 28px 0"><a href="${escape(button.url)}" style="display:block;padding:17px 24px;background:#ffffff;border-radius:60px;color:#000000;font-size:16px;line-height:1.2;font-weight:600;text-decoration:none">${escape(button.text)}</a></td></tr>` : ''}

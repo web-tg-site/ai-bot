@@ -69,6 +69,7 @@ model Admin {
   updatedAt DateTime @updatedAt
 
   auditLogs AdminAuditLog[]
+  supportMessages SupportMessage[]
   loginChallenges AdminLoginChallenge[]
 
   @@map("admins")
@@ -105,6 +106,53 @@ model AdminAuditLog {
   @@index([createdAt])
   @@index([targetType, targetId])
   @@map("admin_audit_logs")
+}
+
+enum SupportSource {
+  BOT
+  SITE
+}
+
+enum SupportStatus {
+  WAITING
+  ANSWERED
+  CLOSED
+}
+
+/// A conversation with support: from the bot or from the form on the site.
+model SupportTicket {
+  id         String        @id @default(uuid())
+  source     SupportSource
+  status     SupportStatus @default(WAITING)
+  /// Bot tickets are answered here.
+  telegramId String?
+  /// Site tickets are answered here.
+  email      String?
+  name       String?
+  /// Typed by hand on the site, so it proves nothing.
+  username   String?
+  createdAt  DateTime      @default(now())
+  /// The last message, by either side.
+  updatedAt  DateTime      @default(now())
+  messages   SupportMessage[]
+
+  @@index([status, updatedAt])
+  @@index([telegramId])
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id        String        @id @default(uuid())
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  /// Null when the person wrote it.
+  adminId   String?
+  admin     Admin?        @relation(fields: [adminId], references: [id])
+  text      String
+  createdAt DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+  @@map("support_messages")
 }
 
 model User {
