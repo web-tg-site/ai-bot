@@ -63,9 +63,12 @@ export class ProviderBalanceAlertService {
             return;
         }
 
-        const chatId = this.configService
-            .get<string>('CHAT_MODEL_DENAY')
-            ?.trim();
+        // Generation errors go to their own chat (CHAT_GENERATION_ERRORS);
+        // CHAT_MODEL_DENAY is the balance chat and only a fallback here.
+        const chatId = (
+            this.configService.get<string>('CHAT_GENERATION_ERRORS') ||
+            this.configService.get<string>('CHAT_MODEL_DENAY')
+        )?.trim();
         if (!chatId) return;
 
         void this.sendGenerationAlert(

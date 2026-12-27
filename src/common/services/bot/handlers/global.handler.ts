@@ -1,4 +1,5 @@
 import { Telegraf } from 'telegraf';
+import { registerChatIdHandler } from './chat-id.handler';
 import { registerStartHandler } from './start.handler';
 import { registerTestSubHandler } from './test-sub.handler';
 import { registerAiHandler } from './ai.handler';
@@ -14,6 +15,7 @@ import { BotHandlerDeps } from '../types/bot-handler-deps.type';
 export type { BotHandlerDeps };
 
 export const registerGlobalHandler = (bot: Telegraf, deps: BotHandlerDeps) => {
+    registerChatIdHandler(bot);
     registerStartHandler(bot, deps.userModelService);
     registerTestSubHandler(bot, deps.userModelService);
     registerAiHandler(bot, deps);

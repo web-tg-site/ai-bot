@@ -39,7 +39,10 @@ describe('generation error alerts', () => {
         jest.useFakeTimers().setSystemTime(new Date('2026-11-25T22:23:24Z'));
         service = new ProviderBalanceAlertService(
             { warn: jest.fn() } as unknown as PinoLogger,
-            new ConfigService({ CHAT_MODEL_DENAY: '-100123' }),
+            new ConfigService({
+                CHAT_MODEL_DENAY: '-100999',
+                CHAT_GENERATION_ERRORS: '-100123',
+            }),
             {
                 get: () => ({ sendMessage, sendDocumentBuffer }),
             } as unknown as ModuleRef,
@@ -180,9 +183,27 @@ describe('generation error alerts', () => {
         });
         await jest.advanceTimersByTimeAsync(0);
         expect(sendMessage).toHaveBeenCalledTimes(1);
+        expect(sendMessage.mock.calls[0][0]).toBe('-100999');
         expect(sendMessage.mock.calls[0][1]).toContain(
             'Закончился баланс у провайдера',
         );
         expect(sendDocumentBuffer).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the balance chat until the errors chat is set', async () => {
+        const solo = new ProviderBalanceAlertService(
+            { warn: jest.fn() } as unknown as PinoLogger,
+            new ConfigService({ CHAT_MODEL_DENAY: '-100999' }),
+            {
+                get: () => ({ sendMessage, sendDocumentBuffer }),
+            } as unknown as ModuleRef,
+            { user: { findUnique } } as unknown as PrismaService,
+        );
+        solo.notifyGenerationFailure({
+            ...alert,
+            error: new Error('HTTP 502'),
+        });
+        await jest.advanceTimersByTimeAsync(0);
+        expect(sendMessage.mock.calls[0][0]).toBe('-100999');
     });
 });
