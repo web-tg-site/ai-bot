@@ -399,6 +399,7 @@ export class ShkeeperService {
             await settlePromo(tx, current);
             return {
                 status: 'activated' as const,
+                orderId,
                 telegramId: current.user.telegramId,
                 subscribeType: current.subscribeType,
                 subscribePlan: current.subscribePlan,

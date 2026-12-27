@@ -5,7 +5,8 @@ import { BotService } from '@/common/services/bot';
 import { UserModelService } from '@/common/models/user';
 import { ShkeeperService } from '@/common/services/shkeeper';
 import { AntilopayService } from '@/common/services/antilopay';
-import { notifyPaidSubscriptionActivations } from '@/common/services/payment/notify-paid-subscription';
+import { UserMailService } from '@/common/mail/user-mail.service';
+import { notifyPaymentResults } from '@/common/services/payment/notify-payment-results';
 
 @Injectable()
 export class PaymentCron implements OnModuleInit {
@@ -14,6 +15,7 @@ export class PaymentCron implements OnModuleInit {
         private readonly antilopayService: AntilopayService,
         private readonly botService: BotService,
         private readonly userModelService: UserModelService,
+        private readonly userMail: UserMailService,
         @InjectPinoLogger(PaymentCron.name)
         private readonly logger: PinoLogger,
     ) {}
@@ -38,9 +40,10 @@ export class PaymentCron implements OnModuleInit {
 
         try {
             const results = await this.shkeeperService.pollPendingPayments();
-            await notifyPaidSubscriptionActivations(
+            await notifyPaymentResults(
                 this.botService,
                 this.userModelService,
+                this.userMail,
                 results,
             );
         } catch (err) {
@@ -61,9 +64,10 @@ export class PaymentCron implements OnModuleInit {
 
         try {
             const results = await this.antilopayService.pollPendingPayments();
-            await notifyPaidSubscriptionActivations(
+            await notifyPaymentResults(
                 this.botService,
                 this.userModelService,
+                this.userMail,
                 results,
             );
         } catch (err) {

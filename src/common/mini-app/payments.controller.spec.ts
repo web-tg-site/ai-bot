@@ -16,6 +16,7 @@ import { UserModelService } from '@/common/models/user';
 import { PrismaService } from '@/common/services/prisma';
 import { AntilopayService } from '@/common/services/antilopay';
 import { TelegramStarsService } from '@/common/services/telegram-stars';
+import { UserMailService } from '@/common/mail/user-mail.service';
 import { BotService } from '@/common/services/bot';
 import { PromoService } from '@/common/promo/promo.service';
 import type { Payment } from '@/generated/prisma/client';
@@ -75,6 +76,7 @@ describe('SHKeeper payment HTTP contract', () => {
                 { provide: PrismaService, useValue: prisma },
                 { provide: UserModelService, useValue: users },
                 { provide: BotService, useValue: bot },
+                { provide: UserMailService, useValue: { paid: jest.fn() } },
                 { provide: AntilopayService, useValue: {} },
                 { provide: TelegramStarsService, useValue: {} },
                 {

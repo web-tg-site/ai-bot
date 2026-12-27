@@ -1,6 +1,9 @@
 import { BOT_NAME } from '@/common/config';
 import { SUPPORT_DOCUMENT_URLS } from '@/common/config/support-docs.config';
-import { SUPPORT_EMAIL } from '../../utils/format-tech-support';
+import {
+    SUPPORT_EMAIL,
+    SUPPORT_FORM_URL,
+} from '../../utils/format-tech-support';
 import { AiToolId } from '@/common/services/ai/types';
 import { SubscribePlan, UserLanguage } from '@/generated/prisma/enums';
 import {
@@ -60,7 +63,7 @@ export const en: I18nBundle = {
         freeWeek: '1 Week FREE',
         activateTrial: 'Activate trial access',
         telegram: 'Telegram',
-        email: 'Email',
+        email: 'Request on the site',
         privacyPolicy: 'Personal Data Processing Policy',
         userAgreement: 'User Agreement',
         refundPolicy: 'Refund Policy',
@@ -381,7 +384,9 @@ We've received your request and will start working on your issue shortly. If we 
         telegramSendFailed: `Failed to send your request. Please try again later.`,
         email: `💬 <b>${BOT_NAME} support</b>
 
-Email us: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`,
+<a href="${SUPPORT_FORM_URL}">Leave a request on the site</a>, and we will reply by email.
+
+Or write to us: ${SUPPORT_EMAIL}`,
         privacyPolicy: `📄 <b>Personal Data Processing Policy</b>
 
 <a href="${SUPPORT_DOCUMENT_URLS.privacyPolicy}">Open document</a>`,

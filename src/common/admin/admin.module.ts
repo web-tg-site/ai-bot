@@ -8,13 +8,20 @@ import { AdminController } from './admin.controller';
 import { AdminPromosController } from './admin-promos.controller';
 import { AdminTariffsController } from './admin-tariffs.controller';
 import { AdminTeamController } from './admin-team.controller';
+import { MailModule } from '@/common/mail/mail.module';
 import { TariffsModule } from '@/common/tariffs/tariffs.module';
 import { AdminGuard } from './admin.guard';
 import { AdminMailerService } from './admin-mailer.service';
 import { AdminStatsService } from './admin-stats.service';
 
 @Module({
-    imports: [ConfigModule, PrismaModule, UserModule, TariffsModule],
+    imports: [
+        ConfigModule,
+        PrismaModule,
+        UserModule,
+        TariffsModule,
+        MailModule,
+    ],
     controllers: [
         AdminController,
         AdminTeamController,

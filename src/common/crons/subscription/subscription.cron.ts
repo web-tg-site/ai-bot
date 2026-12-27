@@ -1,3 +1,4 @@
+import { UserMailService } from '@/common/mail/user-mail.service';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import {
     ActivatedNextSubscriptionUser,
@@ -25,6 +26,7 @@ export class SubscriptionCron implements OnModuleInit {
     constructor(
         private readonly botService: BotService,
         private readonly userModelService: UserModelService,
+        private readonly userMail: UserMailService,
         @InjectPinoLogger(SubscriptionCron.name)
         private readonly logger: PinoLogger,
     ) {}
@@ -80,6 +82,10 @@ export class SubscriptionCron implements OnModuleInit {
         const usersByPeriod =
             await this.userModelService.getUserWhoRunningOutSubscription();
 
+        // One email per period is enough; the bot reminds twice.
+        for (const { telegramId } of usersByPeriod[3])
+            await this.userMail.ending(telegramId, 3);
+
         for (const days of [3, 1] as const) {
             await this.sendUserWhoRunningOutSubscriptionMessageToUsers(
                 usersByPeriod[days],
@@ -99,11 +105,12 @@ export class SubscriptionCron implements OnModuleInit {
             await this.userModelService.processSubscriptionsEndingToday();
 
         // Отправка сообщений о окончании подписок
-        await this.sendLongStandingActivityMessageToUsers(
-            deactivatedUsers.filter(
-                (user) => user.subscribeType !== SubscribeType.FREE,
-            ),
+        const paidUsers = deactivatedUsers.filter(
+            (user) => user.subscribeType !== SubscribeType.FREE,
         );
+        for (const { telegramId, subscribeType } of paidUsers)
+            await this.userMail.ended(telegramId, subscribeType);
+        await this.sendLongStandingActivityMessageToUsers(paidUsers);
         await this.sendMessageToUsersWhoFreeSubEnd(
             deactivatedUsers.filter(
                 (user) => user.subscribeType === SubscribeType.FREE,

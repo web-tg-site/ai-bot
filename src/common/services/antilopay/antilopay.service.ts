@@ -583,6 +583,7 @@ export class AntilopayService {
 
             return {
                 status: 'activated' as const,
+                orderId,
                 telegramId: payment.user.telegramId,
                 subscribeType: payment.subscribeType,
                 subscribePlan: payment.subscribePlan,
@@ -591,8 +592,10 @@ export class AntilopayService {
         });
     }
 
-    public async markPaymentExpired(orderId: string): Promise<void> {
-        await this.prismaService.payment.updateMany({
+    public async markPaymentExpired(
+        orderId: string,
+    ): Promise<ProcessInvoicePaidResult> {
+        const { count } = await this.prismaService.payment.updateMany({
             where: {
                 orderId,
                 provider: PaymentProvider.ANTILOPAY,
@@ -600,6 +603,7 @@ export class AntilopayService {
             },
             data: { status: PaymentStatus.EXPIRED },
         });
+        return count ? { status: 'expired', orderId } : { status: 'not_found' };
     }
 
     public async pollPendingPayments(): Promise<ProcessInvoicePaidResult[]> {
@@ -650,7 +654,9 @@ export class AntilopayService {
                     check.status === 'CANCEL' ||
                     check.status === 'EXPIRED'
                 ) {
-                    await this.markPaymentExpired(pending.orderId);
+                    results.push(
+                        await this.markPaymentExpired(pending.orderId),
+                    );
                 }
             } catch (err) {
                 this.logger.error(

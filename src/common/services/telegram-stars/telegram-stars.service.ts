@@ -238,6 +238,7 @@ export class TelegramStarsService {
 
             return {
                 status: 'activated' as const,
+                orderId: payment.orderId,
                 telegramId: payment.user.telegramId,
                 subscribeType: payment.subscribeType,
                 subscribePlan: payment.subscribePlan,

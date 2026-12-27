@@ -21,12 +21,15 @@ function setup(before: object | null = null) {
         ),
     };
     const audit = { record: jest.fn() };
+    const mailer = { sendInvite: jest.fn().mockResolvedValue(undefined) };
     const controller = new AdminTeamController(
         { admin } as never,
         audit as never,
         {} as never,
+        mailer as never,
+        { error: jest.fn() } as never,
     );
-    return { admin, audit, controller };
+    return { admin, audit, mailer, controller };
 }
 
 /** Runs the same validation as the real request. */
@@ -44,7 +47,7 @@ function parse(method: 'add' | 'update', value: object): Promise<never> {
 
 describe('AdminTeamController', () => {
     it('adds a person with a normalized email and keeps the photo out of the log', async () => {
-        const { admin, audit, controller } = setup();
+        const { admin, audit, mailer, controller } = setup();
         const body = await parse('add', {
             email: ' New@Mail.RU ',
             name: ' Аня ',
@@ -63,6 +66,12 @@ describe('AdminTeamController', () => {
             }),
         );
         expect(JSON.stringify(audit.record.mock.calls)).not.toContain('base64');
+        expect(mailer.sendInvite).toHaveBeenCalledWith({
+            email: 'new@mail.ru',
+            name: 'Аня',
+            role: 'Поддержка',
+            invitedBy: 'O',
+        });
     });
 
     it('answers 409 for an email that is already in the team', async () => {

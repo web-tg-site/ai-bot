@@ -21,6 +21,7 @@ import {
     Matches,
     MaxLength,
 } from 'class-validator';
+import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { PrismaService } from '@/common/services/prisma';
 import { Prisma } from '@/generated/prisma/client';
 import { AdminRole } from '@/generated/prisma/enums';
@@ -30,12 +31,18 @@ import {
     type AdminSession,
     rethrowEmailTaken,
 } from './admin-auth.service';
+import { AdminMailerService } from './admin-mailer.service';
 import { AdminGuard, AdminRoles, CurrentAdmin } from './admin.guard';
 
 /** Raster only: an SVG could carry scripts. */
 const AVATAR = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const AVATAR_MAX = 90_000;
 const ROLES = Object.values(AdminRole);
+const ROLE_NAME: Record<AdminRole, string> = {
+    OWNER: 'Владелец',
+    MANAGER: 'Менеджер',
+    SUPPORT: 'Поддержка',
+};
 
 const trim = ({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value;
@@ -132,6 +139,9 @@ export class AdminTeamController {
         private readonly prisma: PrismaService,
         private readonly audit: AdminAuditService,
         private readonly auth: AdminAuthService,
+        private readonly mailer: AdminMailerService,
+        @InjectPinoLogger(AdminTeamController.name)
+        private readonly logger: PinoLogger,
     ) {}
 
     @Post('profile')
@@ -205,6 +215,17 @@ export class AdminTeamController {
             targetId: member.id,
             payload: { email, name, role },
         });
+        // The access is already open: they can sign in without the email too.
+        await this.mailer
+            .sendInvite({
+                email,
+                name,
+                role: ROLE_NAME[role],
+                invitedBy: admin.name ?? 'Администратор',
+            })
+            .catch((err: unknown) =>
+                this.logger.error({ err: String(err) }, 'Staff invite failed'),
+            );
         return member;
     }
 

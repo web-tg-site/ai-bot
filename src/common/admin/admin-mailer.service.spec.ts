@@ -1,10 +1,14 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access */
+import { MailService } from '@/common/mail/mail.service';
 import { AdminMailerService } from './admin-mailer.service';
 
 const logger: any = { warn: jest.fn(), error: jest.fn() };
 const config = (vars: Record<string, string>): any => ({
     get: (key: string) => vars[key],
 });
+
+const create = (vars: Record<string, string>) =>
+    new AdminMailerService(config(vars), new MailService(config(vars), logger));
 
 describe('AdminMailerService', () => {
     afterEach(() => jest.restoreAllMocks());
@@ -13,10 +17,7 @@ describe('AdminMailerService', () => {
         const fetchMock = jest
             .spyOn(global, 'fetch')
             .mockResolvedValue(new Response('{"id":"x"}', { status: 200 }));
-        const mailer = new AdminMailerService(
-            config({ RESEND_API_KEY: 're_test' }),
-            logger,
-        );
+        const mailer = create({ RESEND_API_KEY: 're_test' });
         expect(mailer.isConfigured()).toBe(true);
         await mailer.sendLoginCode('owner@example.com', '123456');
         const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -34,18 +35,13 @@ describe('AdminMailerService', () => {
         jest.spyOn(global, 'fetch').mockResolvedValue(
             new Response('domain not verified', { status: 403 }),
         );
-        const mailer = new AdminMailerService(
-            config({ RESEND_API_KEY: 're_test' }),
-            logger,
-        );
+        const mailer = create({ RESEND_API_KEY: 're_test' });
         await expect(mailer.sendLoginCode('a@b.c', '123456')).rejects.toThrow(
             'Resend 403',
         );
     });
 
     it('is not configured without any mail settings', () => {
-        expect(new AdminMailerService(config({}), logger).isConfigured()).toBe(
-            false,
-        );
+        expect(create({}).isConfigured()).toBe(false);
     });
 });

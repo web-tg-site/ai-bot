@@ -1,7 +1,6 @@
 import {
     Body,
     Controller,
-    ForbiddenException,
     Get,
     Headers,
     HttpCode,
@@ -22,7 +21,7 @@ import {
     Matches,
     MaxLength,
 } from 'class-validator';
-import { timingSafeEqual } from 'node:crypto';
+import { assertSiteSecret } from '@/common/auth/site-secret';
 import { AntilopayService } from '@/common/services/antilopay';
 import { BotService } from '@/common/services/bot';
 import {
@@ -229,16 +228,7 @@ export class WebsitePaymentsController {
     }
 
     private authorize(auth: string | undefined) {
-        const secret = this.config.get<string>('WEBSITE_CHECKOUT_SECRET');
-        if (!secret) throw new ServiceUnavailableException();
-        const expected = Buffer.from('Bearer ' + secret);
-        const actual = Buffer.from(auth ?? '');
-        if (
-            actual.length !== expected.length ||
-            !timingSafeEqual(actual, expected)
-        ) {
-            throw new ForbiddenException();
-        }
+        assertSiteSecret(this.config, auth);
     }
 
     private async findRecipient(value: string) {

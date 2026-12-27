@@ -13,7 +13,8 @@ import { ShkeeperService } from '@/common/services/shkeeper';
 import { isShkeeperOrderId } from '@/common/services/shkeeper/shkeeper.validation';
 import { BotService } from '@/common/services/bot';
 import { UserModelService } from '@/common/models/user';
-import { notifyPaidSubscriptionActivations } from '@/common/services/payment/notify-paid-subscription';
+import { UserMailService } from '@/common/mail/user-mail.service';
+import { notifyPaymentResults } from '@/common/services/payment/notify-payment-results';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 
 @Controller('api/payments/shkeeper')
@@ -22,6 +23,7 @@ export class ShkeeperController {
         private readonly shkeeper: ShkeeperService,
         private readonly bot: BotService,
         private readonly users: UserModelService,
+        private readonly userMail: UserMailService,
         @InjectPinoLogger(ShkeeperController.name)
         private readonly logger: PinoLogger,
     ) {}
@@ -45,7 +47,7 @@ export class ShkeeperController {
             payload.external_id,
         );
         try {
-            await notifyPaidSubscriptionActivations(this.bot, this.users, [
+            await notifyPaymentResults(this.bot, this.users, this.userMail, [
                 result,
             ]);
         } catch {

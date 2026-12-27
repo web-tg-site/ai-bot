@@ -5,6 +5,7 @@ import { BotService } from '@/common/services/bot';
 import { SUPPORT_DOCUMENTS } from '@/common/config/support-docs.config';
 import {
     SUPPORT_EMAIL,
+    SUPPORT_FORM_URL,
     TECH_SUPPORT_START_PAYLOAD,
 } from '@/common/services/bot/utils/format-tech-support';
 
@@ -19,6 +20,7 @@ export class SupportController {
 
         return {
             email: SUPPORT_EMAIL,
+            formUrl: SUPPORT_FORM_URL,
             telegramUrl: username
                 ? `https://t.me/${username}?start=${TECH_SUPPORT_START_PAYLOAD}`
                 : undefined,

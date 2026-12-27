@@ -16,7 +16,8 @@ import { AntilopayService, extractClientIp } from '@/common/services/antilopay';
 import { BotService } from '@/common/services/bot';
 import { UserModelService } from '@/common/models/user';
 import { PrismaService } from '@/common/services/prisma';
-import { notifyPaidSubscriptionActivations } from '@/common/services/payment/notify-paid-subscription';
+import { UserMailService } from '@/common/mail/user-mail.service';
+import { notifyPaymentResults } from '@/common/services/payment/notify-payment-results';
 import { getI18nForUser } from '@/common/services/bot/i18n';
 import { PaymentProvider, PaymentStatus } from '@/generated/prisma/enums';
 
@@ -39,6 +40,7 @@ export class AntilopayController {
         private readonly botService: BotService,
         private readonly userModelService: UserModelService,
         private readonly prismaService: PrismaService,
+        private readonly userMail: UserMailService,
         @InjectPinoLogger(AntilopayController.name)
         private readonly logger: PinoLogger,
     ) {}
@@ -161,9 +163,10 @@ export class AntilopayController {
                         payload.original_amount ?? payload.amount ?? 0,
                     );
 
-                await notifyPaidSubscriptionActivations(
+                await notifyPaymentResults(
                     this.botService,
                     this.userModelService,
+                    this.userMail,
                     [result],
                 );
                 return { ok: true };
@@ -173,8 +176,14 @@ export class AntilopayController {
                 (payload.status === 'FAIL' || payload.status === 'CANCEL') &&
                 payload.order_id
             ) {
-                await this.antilopayService.markPaymentExpired(
+                const result = await this.antilopayService.markPaymentExpired(
                     payload.order_id,
+                );
+                await notifyPaymentResults(
+                    this.botService,
+                    this.userModelService,
+                    this.userMail,
+                    [result],
                 );
             }
         } catch (err) {

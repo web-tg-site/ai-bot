@@ -1,6 +1,9 @@
 import { BOT_NAME } from '@/common/config';
 import { SUPPORT_DOCUMENT_URLS } from '@/common/config/support-docs.config';
-import { SUPPORT_EMAIL } from '../../utils/format-tech-support';
+import {
+    SUPPORT_EMAIL,
+    SUPPORT_FORM_URL,
+} from '../../utils/format-tech-support';
 import { AiToolId } from '@/common/services/ai/types';
 import { SubscribePlan, UserLanguage } from '@/generated/prisma/enums';
 import {
@@ -60,7 +63,7 @@ export const ru: I18nBundle = {
         freeWeek: '1 Неделя БЕСПЛАТНО',
         activateTrial: 'Активировать тестовый доступ',
         telegram: 'Telegram',
-        email: 'Email',
+        email: 'Заявка на сайте',
         privacyPolicy: 'Политика обработки персональных данных',
         userAgreement: 'Пользовательское соглашение',
         refundPolicy: 'Политика возврата денежных средств',
@@ -382,7 +385,9 @@ ${getTariffIncludesText(type, plan, ru)}
         telegramSendFailed: `Не удалось отправить обращение. Попробуйте позже.`,
         email: `💬 <b>Поддержка ${BOT_NAME}</b>
 
-Напишите нам на email: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`,
+<a href="${SUPPORT_FORM_URL}">Оставьте заявку на сайте</a>, ответим на вашу почту.
+
+Или напишите сами: ${SUPPORT_EMAIL}`,
         privacyPolicy: `📄 <b>Политика обработки персональных данных</b>
 
 <a href="${SUPPORT_DOCUMENT_URLS.privacyPolicy}">Открыть документ</a>`,
