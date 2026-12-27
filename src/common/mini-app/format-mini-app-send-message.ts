@@ -1,3 +1,4 @@
+import { escapeHtml } from '@/common/utils/escape-html';
 import {
     formatImageQualityLabel,
     formatImageResolutionLabel,
@@ -20,13 +21,6 @@ export function buildPublicJobMediaUrl(
         return null;
     }
     return `${base}/api/public/jobs/${encodeURIComponent(jobId)}/media`;
-}
-
-export function escapeHtml(text: string): string {
-    return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
 }
 
 /** Inline monospace — tap copies to clipboard in Telegram mobile/desktop. */

@@ -26,6 +26,7 @@ import {
 import type { Request } from 'express';
 import { PrismaService } from '@/common/services/prisma';
 import { AI_TOOLS_REGISTRY } from '@/common/config/ai-tools.registry';
+import { currentTariffs } from '@/common/tariffs/tariff-config';
 import { UserModelService } from '@/common/models/user';
 import { Prisma } from '@/generated/prisma/client';
 import {
@@ -156,7 +157,12 @@ export class AdminController {
             where: { id: admin.id },
             select: { avatar: true },
         });
-        return { ...admin, avatar: row?.avatar ?? null };
+        return {
+            ...admin,
+            avatar: row?.avatar ?? null,
+            /** Period lengths in months: the CRM names tariff periods by them. */
+            periods: currentTariffs().periods,
+        };
     }
 
     // ── dashboard ─────────────────────────────────────────────────────

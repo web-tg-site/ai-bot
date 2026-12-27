@@ -2,12 +2,17 @@ import { BOT_NAME } from '@/common/config';
 import { SUPPORT_DOCUMENT_URLS } from '@/common/config/support-docs.config';
 import { SUPPORT_EMAIL } from '../../utils/format-tech-support';
 import { AiToolId } from '@/common/services/ai/types';
+import { SubscribePlan, UserLanguage } from '@/generated/prisma/enums';
 import {
-    SubscribePlan,
-    SubscribeType,
-    UserLanguage,
-} from '@/generated/prisma/enums';
-import { SUB_PLAN_TYPE_TO_TARIFF_INFO } from '@/common/services/bot/records/sub-plan-type-to-tariff-info.record';
+    currentTariffs,
+    liveRecord,
+    PAID_TYPES,
+    PaidType,
+    periodLabel,
+    PLANS,
+    tariffUsage,
+} from '@/common/tariffs/tariff-config';
+import { escapeHtml } from '@/common/utils/escape-html';
 import { formatNumber as formatNum } from '@/common/services/bot/utils/format-number';
 import { I18nBundle } from '../types';
 import { formatDate, formatNumber } from '../format';
@@ -21,11 +26,13 @@ const formatAspectRatioLabelRu = (ratio: string) =>
     formatAspectRatioLabel(ratio, 'ru-RU');
 
 const getTariffIncludesText = (
-    type: SubscribeType,
+    type: PaidType,
     plan: SubscribePlan,
     i18n: I18nBundle,
 ) => {
-    const info = SUB_PLAN_TYPE_TO_TARIFF_INFO[plan][type]!;
+    const info = tariffUsage(
+        currentTariffs().tariffs[type].prices[plan].credits,
+    );
 
     return [
         i18n.records.tariffIncludes.textRequests(formatNum(info.textRequests)),
@@ -56,7 +63,6 @@ export const ru: I18nBundle = {
         privacyPolicy: 'Политика обработки персональных данных',
         userAgreement: 'Пользовательское соглашение',
         refundPolicy: 'Политика возврата денежных средств',
-        stars: (amount) => `Stars ${amount} ⭐`,
     },
     settings: {
         title: '⚙️ <b>Настройки</b>\n\nВыберите язык интерфейса и параметры генерации:',
@@ -236,6 +242,8 @@ export const ru: I18nBundle = {
         },
     },
     subs: {
+        pricesChanged:
+            '🔄 <b>Тарифы обновились.</b>\n\nВыберите срок подписки, и покажем актуальные цены.',
         chooseSub: `💎 <b>Тарифы ${BOT_NAME}</b>
 Получите доступ ко всем возможностям платформы в одном Telegram-боте.
 В подписку входит:
@@ -259,12 +267,12 @@ export const ru: I18nBundle = {
 👑 BUSINESS — для предпринимателей, команд и активного создания контента
 Выберите подходящий тариф ниже.`,
         subTextForSubType: (type, plan) => {
-            const info = SUB_PLAN_TYPE_TO_TARIFF_INFO[plan][type]!;
+            const { credits } = currentTariffs().tariffs[type].prices[plan];
 
             return `<b>${ru.records.subTypeToText[type]}</b>
 
 Срок доступа: ${ru.records.subPlanToPeriod[plan]}
-AI-токены: ${formatNum(info.credits)}
+AI-токены: ${formatNum(credits)}
 
 ${ru.records.subTypeDescription[type]}
 
@@ -359,12 +367,9 @@ ${getTariffIncludesText(type, plan, ru)}
 <a href="${SUPPORT_DOCUMENT_URLS.refundPolicy}">Открыть документ</a>`,
     },
     records: {
-        subPlanToPeriod: {
-            MONTHLY: '1 месяц',
-            THREE_MONTHS: '3 месяца',
-            SIX_MONTHS: '6 месяцев',
-            YEARLY: '1 год',
-        },
+        subPlanToPeriod: liveRecord(PLANS, (plan) =>
+            periodLabel(currentTariffs().periods[plan], 'ru'),
+        ),
         subTypeToText: {
             FREE: 'Бесплатный',
             LITE: '⚡ LITE',
@@ -372,12 +377,9 @@ ${getTariffIncludesText(type, plan, ru)}
             BUSINESS: '👑 BUSINESS',
             NOT_SUBSCRIBED: 'Не подписан',
         },
-        subTypeDescription: {
-            LITE: 'Подходит для знакомства с платформой и регулярного использования.',
-            PRO: 'Для активной работы с нейросетями, контентом и бизнес-задачами.',
-            BUSINESS:
-                'Максимальные возможности платформы для бизнеса, команд и профессионального использования.',
-        },
+        subTypeDescription: liveRecord(PAID_TYPES, (type) =>
+            escapeHtml(currentTariffs().tariffs[type].description.ru),
+        ),
         tariffIncludes: {
             textRequests: (n) => `🧠 Тестовых запросов — ${n}`,
             images: (n) => `🎨 Изображений — ${n}`,

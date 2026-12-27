@@ -319,3 +319,12 @@ model SavedVoice {
   @@index([userId, createdAt])
   @@map("saved_voices")
 }
+/// Tariffs edited in the CRM: a single row, see src/common/tariffs.
+model TariffSettings {
+  id        String   @id
+  config    Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+
+  @@map("tariff_settings")
+}

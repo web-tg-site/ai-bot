@@ -5,14 +5,16 @@ import { UserModule } from '@/common/models/user';
 import { AdminAuthService } from './admin-auth.service';
 import { AdminAuditService } from './admin-audit.service';
 import { AdminController } from './admin.controller';
+import { AdminTariffsController } from './admin-tariffs.controller';
 import { AdminTeamController } from './admin-team.controller';
+import { TariffsModule } from '@/common/tariffs/tariffs.module';
 import { AdminGuard } from './admin.guard';
 import { AdminMailerService } from './admin-mailer.service';
 import { AdminStatsService } from './admin-stats.service';
 
 @Module({
-    imports: [ConfigModule, PrismaModule, UserModule],
-    controllers: [AdminController, AdminTeamController],
+    imports: [ConfigModule, PrismaModule, UserModule, TariffsModule],
+    controllers: [AdminController, AdminTeamController, AdminTariffsController],
     providers: [
         AdminAuthService,
         AdminAuditService,

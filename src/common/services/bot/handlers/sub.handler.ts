@@ -1,14 +1,13 @@
 import { Telegraf } from 'telegraf';
 import {
     getChooseSubKeyboard,
-    getSubsPlanLabel,
     getSubsPlansKeyboard,
     getSubsTypesKeyboard,
 } from '../keyboards/subs.keyboard';
-import { SubscribePlan, SubscribeType } from '@/generated/prisma/enums';
 import { SUB_PLAN_TO_COST } from '../records';
 import { formatRub } from '../utils';
 import { getI18nForUser } from '../i18n';
+import { parseTariffButton } from '../i18n/tariff-buttons';
 import { registerLocalizedHears } from '../i18n/register-localized-hears';
 import { BotHandlerDeps } from '../types/bot-handler-deps.type';
 import { replyMenuPhoto } from '../utils/menu-photo';
@@ -42,129 +41,84 @@ export const registerSubHandler = (
         },
     );
 
-    for (const plan of Object.keys(SubscribePlan) as SubscribePlan[]) {
-        registerLocalizedHears(
-            bot,
-            (i18n) => i18n.records.subPlanToPeriod[plan],
-            async (ctx) => {
-                if (!ctx.from) return;
+    bot.hears(matchTariffButton, async (ctx) => {
+        // Matched again here: prices may change between the two.
+        const button = parseTariffButton(ctx.message.text) ?? { kind: 'stale' };
+        const telegramId = ctx.from.id.toString();
+        const user = await userModelService.getUserByTelegramId(telegramId);
+        const i18n = getI18nForUser(user);
 
-                const user = await userModelService.getUserByTelegramId(
-                    ctx.from.id.toString(),
-                );
-                const i18n = getI18nForUser(user);
+        await userModelService.updateUserLastActivityAt(telegramId);
 
-                await userModelService.updateUserLastActivityAt(
-                    ctx.from.id.toString(),
-                );
-                await ctx.reply(i18n.subs.subTextForPeriod(plan), {
-                    ...getSubsPlansKeyboard(i18n, plan),
-                    parse_mode: 'HTML',
-                });
-            },
-        );
-    }
+        if (button.kind === 'stale') {
+            await ctx.reply(i18n.subs.pricesChanged, {
+                ...getChooseSubKeyboard(i18n),
+                parse_mode: 'HTML',
+            });
+            return;
+        }
 
-    for (const plan of Object.keys(SubscribePlan) as SubscribePlan[]) {
-        for (const type of Object.keys(SubscribeType) as SubscribeType[]) {
-            if (
-                type === SubscribeType.FREE ||
-                type === SubscribeType.NOT_SUBSCRIBED
-            )
-                continue;
+        if (button.kind === 'period') {
+            await ctx.reply(i18n.subs.subTextForPeriod(button.plan), {
+                ...getSubsPlansKeyboard(i18n, button.plan),
+                parse_mode: 'HTML',
+            });
+            return;
+        }
 
-            const label = `${type} ${formatRub(SUB_PLAN_TO_COST[plan][type].stars)} ⭐`;
+        const { plan, type } = button;
+        if (button.kind === 'tariff') {
+            await ctx.reply(i18n.subs.subTextForSubType(type, plan), {
+                ...getSubsTypesKeyboard(i18n, plan, type),
+                parse_mode: 'HTML',
+            });
+            return;
+        }
 
-            bot.hears([getSubsPlanLabel(plan, type), label], async (ctx) => {
-                if (!ctx.from) return;
+        if (!user) return;
 
-                const user = await userModelService.getUserByTelegramId(
-                    ctx.from.id.toString(),
-                );
-                const i18n = getI18nForUser(user);
+        if (!telegramStarsService.isConfigured()) {
+            await ctx.reply(i18n.payment.starsNotConfigured, {
+                parse_mode: 'HTML',
+            });
+            return;
+        }
 
-                await userModelService.updateUserLastActivityAt(
-                    ctx.from.id.toString(),
-                );
-                await ctx.reply(i18n.subs.subTextForSubType(type, plan), {
-                    ...getSubsTypesKeyboard(i18n, plan, type),
-                    parse_mode: 'HTML',
-                });
+        try {
+            const invoice = await telegramStarsService.createPendingPayment({
+                userId: user.id,
+                subscribeType: type,
+                subscribePlan: plan,
+                amountStars: SUB_PLAN_TO_COST[plan][type].stars,
+                periodLabel: i18n.records.subPlanToPeriod[plan],
+                tariffLabel: i18n.records.subTypeToText[type],
+            });
+
+            await ctx.reply(
+                i18n.payment.invoiceCreatedStars(
+                    formatRub(invoice.amountStars),
+                    i18n.records.subTypeToText[type],
+                    i18n.records.subPlanToPeriod[plan],
+                ),
+                { parse_mode: 'HTML' },
+            );
+
+            await ctx.replyWithInvoice({
+                title: invoice.title,
+                description: invoice.description,
+                payload: invoice.orderId,
+                provider_token: '',
+                currency: 'XTR',
+                prices: invoice.prices,
+            });
+        } catch {
+            await ctx.reply(i18n.payment.error, {
+                parse_mode: 'HTML',
             });
         }
-    }
-
-    for (const plan of Object.keys(SubscribePlan) as SubscribePlan[]) {
-        for (const type of Object.keys(SubscribeType) as SubscribeType[]) {
-            if (
-                type === SubscribeType.FREE ||
-                type === SubscribeType.NOT_SUBSCRIBED
-            ) {
-                continue;
-            }
-
-            const amountStars = SUB_PLAN_TO_COST[plan][type].stars;
-
-            registerLocalizedHears(
-                bot,
-                (i18n) => i18n.buttons.stars(formatRub(amountStars)),
-                async (ctx) => {
-                    if (!ctx.from) return;
-
-                    const user = await userModelService.getUserByTelegramId(
-                        ctx.from.id.toString(),
-                    );
-
-                    if (!user) return;
-
-                    const i18n = getI18nForUser(user);
-
-                    await userModelService.updateUserLastActivityAt(
-                        ctx.from.id.toString(),
-                    );
-
-                    if (!telegramStarsService.isConfigured()) {
-                        await ctx.reply(i18n.payment.starsNotConfigured, {
-                            parse_mode: 'HTML',
-                        });
-                        return;
-                    }
-
-                    try {
-                        const invoice =
-                            await telegramStarsService.createPendingPayment({
-                                userId: user.id,
-                                subscribeType: type,
-                                subscribePlan: plan,
-                                amountStars,
-                                periodLabel: i18n.records.subPlanToPeriod[plan],
-                                tariffLabel: i18n.records.subTypeToText[type],
-                            });
-
-                        await ctx.reply(
-                            i18n.payment.invoiceCreatedStars(
-                                formatRub(invoice.amountStars),
-                                i18n.records.subTypeToText[type],
-                                i18n.records.subPlanToPeriod[plan],
-                            ),
-                            { parse_mode: 'HTML' },
-                        );
-
-                        await ctx.replyWithInvoice({
-                            title: invoice.title,
-                            description: invoice.description,
-                            payload: invoice.orderId,
-                            provider_token: '',
-                            currency: 'XTR',
-                            prices: invoice.prices,
-                        });
-                    } catch {
-                        await ctx.reply(i18n.payment.error, {
-                            parse_mode: 'HTML',
-                        });
-                    }
-                },
-            );
-        }
-    }
+    });
 };
+
+/** Telegraf only needs a truthy match; the handler reads the button itself. */
+const matchTariffButton = (text: string) =>
+    parseTariffButton(text) ? /^[\s\S]*$/.exec(text) : null;

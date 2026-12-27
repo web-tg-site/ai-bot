@@ -1,3 +1,4 @@
+import type { PaidType } from '@/common/tariffs/tariff-config';
 import { SubscribePlan, SubscribeType } from '@/generated/prisma/enums';
 import { UserLanguage } from '@/generated/prisma/enums';
 import { AiToolId } from '@/common/services/ai/types';
@@ -26,7 +27,6 @@ export type I18nBundle = {
         privacyPolicy: string;
         userAgreement: string;
         refundPolicy: string;
-        stars: (amount: string) => string;
     };
     settings: {
         title: string;
@@ -99,9 +99,11 @@ export type I18nBundle = {
         ) => string;
     };
     subs: {
+        /** Reply to a button with an outdated price or period. */
+        pricesChanged: string;
         chooseSub: string;
         subTextForPeriod: (plan: SubscribePlan) => string;
-        subTextForSubType: (type: SubscribeType, plan: SubscribePlan) => string;
+        subTextForSubType: (type: PaidType, plan: SubscribePlan) => string;
     };
     freeSub: {
         text: string;
@@ -139,7 +141,7 @@ export type I18nBundle = {
     records: {
         subPlanToPeriod: Record<SubscribePlan, string>;
         subTypeToText: Record<SubscribeType, string>;
-        subTypeDescription: Partial<Record<SubscribeType, string>>;
+        subTypeDescription: Record<PaidType, string>;
         tariffIncludes: {
             textRequests: (n: string) => string;
             images: (n: string) => string;

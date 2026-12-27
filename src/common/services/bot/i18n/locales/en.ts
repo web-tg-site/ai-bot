@@ -2,12 +2,17 @@ import { BOT_NAME } from '@/common/config';
 import { SUPPORT_DOCUMENT_URLS } from '@/common/config/support-docs.config';
 import { SUPPORT_EMAIL } from '../../utils/format-tech-support';
 import { AiToolId } from '@/common/services/ai/types';
+import { SubscribePlan, UserLanguage } from '@/generated/prisma/enums';
 import {
-    SubscribePlan,
-    SubscribeType,
-    UserLanguage,
-} from '@/generated/prisma/enums';
-import { SUB_PLAN_TYPE_TO_TARIFF_INFO } from '@/common/services/bot/records/sub-plan-type-to-tariff-info.record';
+    currentTariffs,
+    liveRecord,
+    PAID_TYPES,
+    PaidType,
+    periodLabel,
+    PLANS,
+    tariffUsage,
+} from '@/common/tariffs/tariff-config';
+import { escapeHtml } from '@/common/utils/escape-html';
 import { formatNumber as formatNum } from '@/common/services/bot/utils/format-number';
 import { I18nBundle } from '../types';
 import { formatDate, formatNumber } from '../format';
@@ -21,11 +26,13 @@ const formatAspectRatioLabelEn = (ratio: string) =>
     formatAspectRatioLabel(ratio, 'en-US');
 
 const getTariffIncludesText = (
-    type: SubscribeType,
+    type: PaidType,
     plan: SubscribePlan,
     i18n: I18nBundle,
 ) => {
-    const info = SUB_PLAN_TYPE_TO_TARIFF_INFO[plan][type]!;
+    const info = tariffUsage(
+        currentTariffs().tariffs[type].prices[plan].credits,
+    );
 
     return [
         i18n.records.tariffIncludes.textRequests(formatNum(info.textRequests)),
@@ -56,7 +63,6 @@ export const en: I18nBundle = {
         privacyPolicy: 'Personal Data Processing Policy',
         userAgreement: 'User Agreement',
         refundPolicy: 'Refund Policy',
-        stars: (amount) => `Stars ${amount} ⭐`,
     },
     settings: {
         title: '⚙️ <b>Settings</b>\n\nChoose interface language and generation options:',
@@ -235,6 +241,8 @@ Valid until: <b>${endDate}</b>`;
         },
     },
     subs: {
+        pricesChanged:
+            '🔄 <b>Our plans have been updated.</b>\n\nChoose a period to see the current prices.',
         chooseSub: `💎 <b>${BOT_NAME} plans</b>
 Get access to all platform features in one Telegram bot.
 Your subscription includes:
@@ -258,12 +266,12 @@ Now choose a plan based on how intensively you use the platform.
 👑 BUSINESS — for entrepreneurs, teams, and active content creation
 Choose a plan below.`,
         subTextForSubType: (type, plan) => {
-            const info = SUB_PLAN_TYPE_TO_TARIFF_INFO[plan][type]!;
+            const { credits } = currentTariffs().tariffs[type].prices[plan];
 
             return `<b>${en.records.subTypeToText[type]}</b>
 
 Access period: ${en.records.subPlanToPeriod[plan]}
-AI tokens: ${formatNum(info.credits)}
+AI tokens: ${formatNum(credits)}
 
 ${en.records.subTypeDescription[type]}
 
@@ -358,12 +366,9 @@ Email us: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`,
 <a href="${SUPPORT_DOCUMENT_URLS.refundPolicy}">Open document</a>`,
     },
     records: {
-        subPlanToPeriod: {
-            MONTHLY: '1 month',
-            THREE_MONTHS: '3 months',
-            SIX_MONTHS: '6 months',
-            YEARLY: '1 year',
-        },
+        subPlanToPeriod: liveRecord(PLANS, (plan) =>
+            periodLabel(currentTariffs().periods[plan], 'en'),
+        ),
         subTypeToText: {
             FREE: 'Free',
             LITE: '⚡ LITE',
@@ -371,12 +376,9 @@ Email us: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`,
             BUSINESS: '👑 BUSINESS',
             NOT_SUBSCRIBED: 'Not subscribed',
         },
-        subTypeDescription: {
-            LITE: 'Great for getting started and regular use.',
-            PRO: 'For active work with AI, content, and business tasks.',
-            BUSINESS:
-                'Maximum platform capabilities for business, teams, and professional use.',
-        },
+        subTypeDescription: liveRecord(PAID_TYPES, (type) =>
+            escapeHtml(currentTariffs().tariffs[type].description.en),
+        ),
         tariffIncludes: {
             textRequests: (n) => `🧠 Text requests — ${n}`,
             images: (n) => `🎨 Images — ${n}`,

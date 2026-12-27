@@ -1,4 +1,4 @@
-import { SubscribePlan } from '@/generated/prisma/enums';
+import { currentTariffs, PLANS } from '@/common/tariffs/tariff-config';
 import { PAID_SUBSCRIPTION_TYPES } from '../types';
 
 export const WHERE_FOR_GET_USER_WITH_NEED_TO_GET_SUBS_AND_UPDATE_CONFIG = (
@@ -7,7 +7,8 @@ export const WHERE_FOR_GET_USER_WITH_NEED_TO_GET_SUBS_AND_UPDATE_CONFIG = (
 ) => {
     return {
         subscribePlan: {
-            not: SubscribePlan.MONTHLY,
+            // Tokens for a one-month period are issued once, on activation.
+            in: PLANS.filter((plan) => currentTariffs().periods[plan] > 1),
         },
         subscribeType: {
             in: [...PAID_SUBSCRIPTION_TYPES],
