@@ -135,11 +135,30 @@ model User {
   aiToolSettings UserAiToolSettings[]
   savedPrompts SavedPrompt[]
   savedVoices  SavedVoice[]
+  tokenGrants  TokenGrant[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("users")
+}
+
+/// One monthly share of the tokens of a paid period. Written for the whole
+/// period at purchase, so later price changes do not touch bought tokens.
+model TokenGrant {
+  id       String    @id @default(uuid())
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   String
+  amount   Int
+  dueAt    DateTime
+  /// Null while the share is still locked.
+  issuedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, issuedAt])
+  @@index([issuedAt, dueAt])
+  @@map("token_grants")
 }
 
 model ElevenLabsVoicePreview {

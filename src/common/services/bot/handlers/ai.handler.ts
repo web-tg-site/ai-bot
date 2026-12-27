@@ -153,6 +153,7 @@ export const registerAiHandler = (
                         user.subscribeType,
                     user.tokenLeft,
                     user.subscriptionEndsAt,
+                    await deps.userModelService.getLockedTokens(user.id),
                 ),
                 {
                     ...getMySubKeyboard(i18n),

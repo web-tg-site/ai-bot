@@ -1,3 +1,4 @@
+import { insufficientTokensText } from '../utils/insufficient-tokens';
 import {
     AiService,
     AiToolId,
@@ -3682,9 +3683,16 @@ async function runGeneration(
     );
 
     if (!balanceCheck.allowed) {
-        await ctx.reply(i18n.aiResult.insufficientTokens, {
-            parse_mode: 'HTML',
-        });
+        await ctx.reply(
+            await insufficientTokensText(
+                deps.userModelService,
+                ctx.from.id,
+                i18n,
+            ),
+            {
+                parse_mode: 'HTML',
+            },
+        );
         return;
     }
 
@@ -3825,9 +3833,16 @@ async function runGeneration(
             tokenCost,
         );
         if (!reservation.success) {
-            await ctx.reply(i18n.aiResult.insufficientTokens, {
-                parse_mode: 'HTML',
-            });
+            await ctx.reply(
+                await insufficientTokensText(
+                    deps.userModelService,
+                    ctx.from.id,
+                    i18n,
+                ),
+                {
+                    parse_mode: 'HTML',
+                },
+            );
             return;
         }
 
@@ -3963,9 +3978,16 @@ async function runGeneration(
                     actualCost,
                 );
             if (!finalBalanceCheck.allowed) {
-                await ctx.reply(i18n.aiResult.insufficientTokens, {
-                    parse_mode: 'HTML',
-                });
+                await ctx.reply(
+                    await insufficientTokensText(
+                        deps.userModelService,
+                        ctx.from.id,
+                        i18n,
+                    ),
+                    {
+                        parse_mode: 'HTML',
+                    },
+                );
                 return;
             }
 
@@ -3974,9 +3996,16 @@ async function runGeneration(
                 actualCost,
             );
             if (!deduct.success) {
-                await ctx.reply(i18n.aiResult.insufficientTokens, {
-                    parse_mode: 'HTML',
-                });
+                await ctx.reply(
+                    await insufficientTokensText(
+                        deps.userModelService,
+                        ctx.from.id,
+                        i18n,
+                    ),
+                    {
+                        parse_mode: 'HTML',
+                    },
+                );
                 return;
             }
         }
@@ -4043,9 +4072,16 @@ async function runGeneration(
         }
     } catch (error) {
         if (error instanceof Error && error.message === 'INSUFFICIENT_TOKENS') {
-            await ctx.reply(i18n.aiResult.insufficientTokens, {
-                parse_mode: 'HTML',
-            });
+            await ctx.reply(
+                await insufficientTokensText(
+                    deps.userModelService,
+                    ctx.from.id,
+                    i18n,
+                ),
+                {
+                    parse_mode: 'HTML',
+                },
+            );
             return;
         }
         await ctx.reply(formatUserBotError(error, i18n, errorContext), {

@@ -1,3 +1,4 @@
+import type { LockedTokens } from '@/common/models/user/token-schedule';
 import type { PaidType } from '@/common/tariffs/tariff-config';
 import { SubscribePlan, SubscribeType } from '@/generated/prisma/enums';
 import { UserLanguage } from '@/generated/prisma/enums';
@@ -77,6 +78,8 @@ export type I18nBundle = {
         generationTakingLonger: string;
         videoToAudioPreparing: string;
         insufficientTokens: string;
+        /** Same, when the next monthly share is still locked. */
+        insufficientTokensLocked: (locked: LockedTokens) => string;
         noSubscription: string;
         error: (message: string) => string;
         errorWithCode: (code: number, message: string) => string;
@@ -96,6 +99,7 @@ export type I18nBundle = {
             subscribeType: string,
             tokenLeft: number,
             subscriptionEndsAt?: Date | null,
+            locked?: LockedTokens | null,
         ) => string;
     };
     subs: {
@@ -106,6 +110,7 @@ export type I18nBundle = {
         subTextForSubType: (type: PaidType, plan: SubscribePlan) => string;
     };
     freeSub: {
+        unavailable: string;
         text: string;
         activateText: (endsAt: string) => string;
     };

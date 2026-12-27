@@ -9,7 +9,8 @@ import {
 import { CurrentUser, TelegramJwtGuard } from '@/common/auth';
 import type { CurrentUserPayload } from '@/common/auth';
 import { UserModelService } from '@/common/models/user';
-import { TOKENS_NUMBER_BY_SUB_NAME } from '@/common/config';
+import { TRIAL_TOKENS } from '@/common/config';
+import { currentTariffs } from '@/common/tariffs/tariff-config';
 import { SUB_PLAN_TO_COST } from '@/common/services/bot/records';
 import { getDateEndSubToDb } from '@/common/services/bot/utils';
 import { SubscribePlan, SubscribeType } from '@/generated/prisma/enums';
@@ -32,12 +33,12 @@ export class SubscriptionsController {
             tariffs: paidTypes.map((type) => ({
                 type,
                 cost: SUB_PLAN_TO_COST[plan][type],
-                credits: TOKENS_NUMBER_BY_SUB_NAME[type],
+                credits: currentTariffs().tariffs[type].prices[plan].credits,
             })),
         }));
 
         return {
-            trialCredits: TOKENS_NUMBER_BY_SUB_NAME[SubscribeType.FREE],
+            trialCredits: TRIAL_TOKENS,
             plans,
         };
     }
@@ -62,13 +63,20 @@ export class SubscriptionsController {
             );
         }
 
+        if (user.isSubscriptionActive) {
+            throw new HttpException(
+                { error: 'У вас уже есть действующая подписка' },
+                HttpStatus.BAD_REQUEST,
+            );
+        }
+
         await this.userModelService.updateUserByTelegramId(current.telegramId, {
             subscribeType: SubscribeType.FREE,
             useFreeSub: true,
             subscriptionEndsAt: getDateEndSubToDb(7),
             isSubscriptionActive: true,
             lastSubscriptionType: SubscribeType.FREE,
-            tokenLeft: TOKENS_NUMBER_BY_SUB_NAME[SubscribeType.FREE],
+            tokenLeft: TRIAL_TOKENS,
         });
 
         const updated = await this.userModelService.getUserByTelegramId(

@@ -34,6 +34,7 @@ describe('paid subscription user locking', () => {
                 findUniqueOrThrow: jest.fn().mockResolvedValue(user),
                 update: jest.fn().mockResolvedValue(user),
             },
+            tokenGrant: { createMany: jest.fn() },
         };
         const activation = service.activatePaidSubscriptionInTransaction(
             tx as unknown as Prisma.TransactionClient,
@@ -108,6 +109,7 @@ describe('paid subscription user locking', () => {
                         return Promise.resolve({ ...stored });
                     }),
                 },
+                tokenGrant: { createMany: jest.fn() },
             };
             try {
                 return await service.activatePaidSubscriptionInTransaction(

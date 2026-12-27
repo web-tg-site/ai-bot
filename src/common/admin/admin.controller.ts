@@ -269,51 +269,54 @@ export class AdminController {
                 HttpStatus.NOT_FOUND,
             );
         }
-        const [payments, jobs, jobStats, auditLog] = await Promise.all([
-            this.prisma.payment.findMany({
-                where: { userId: id },
-                orderBy: { createdAt: 'desc' },
-                take: 50,
-                select: {
-                    id: true,
-                    orderId: true,
-                    provider: true,
-                    status: true,
-                    subscribeType: true,
-                    subscribePlan: true,
-                    amountRub: true,
-                    amountUsd: true,
-                    amountStars: true,
-                    createdAt: true,
-                    paidAt: true,
-                },
-            }),
-            this.prisma.aiGenerationJob.findMany({
-                where: { userId: id },
-                orderBy: { createdAt: 'desc' },
-                take: 30,
-                select: {
-                    id: true,
-                    toolId: true,
-                    status: true,
-                    tokenCost: true,
-                    prompt: true,
-                    errorMessage: true,
-                    failoverFromToolId: true,
-                    createdAt: true,
-                    updatedAt: true,
-                },
-            }),
-            this.prisma.aiGenerationJob.groupBy({
-                by: ['status'],
-                where: { userId: id },
-                _count: { _all: true },
-                _sum: { tokenCost: true },
-            }),
-            this.audit.list({ page: 1, pageSize: 20, targetId: id }),
-        ]);
+        const [payments, jobs, jobStats, auditLog, lockedTokens] =
+            await Promise.all([
+                this.prisma.payment.findMany({
+                    where: { userId: id },
+                    orderBy: { createdAt: 'desc' },
+                    take: 50,
+                    select: {
+                        id: true,
+                        orderId: true,
+                        provider: true,
+                        status: true,
+                        subscribeType: true,
+                        subscribePlan: true,
+                        amountRub: true,
+                        amountUsd: true,
+                        amountStars: true,
+                        createdAt: true,
+                        paidAt: true,
+                    },
+                }),
+                this.prisma.aiGenerationJob.findMany({
+                    where: { userId: id },
+                    orderBy: { createdAt: 'desc' },
+                    take: 30,
+                    select: {
+                        id: true,
+                        toolId: true,
+                        status: true,
+                        tokenCost: true,
+                        prompt: true,
+                        errorMessage: true,
+                        failoverFromToolId: true,
+                        createdAt: true,
+                        updatedAt: true,
+                    },
+                }),
+                this.prisma.aiGenerationJob.groupBy({
+                    by: ['status'],
+                    where: { userId: id },
+                    _count: { _all: true },
+                    _sum: { tokenCost: true },
+                }),
+                this.audit.list({ page: 1, pageSize: 20, targetId: id }),
+                this.users.getLockedTokens(id),
+            ]);
         return {
             user,
+            lockedTokens,
             payments,
             jobs: jobs.map((job) => ({
                 ...job,

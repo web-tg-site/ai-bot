@@ -64,14 +64,13 @@ export const LONG_STADING_ACITIVITY_TEXTS: Record<2 | 7 | 30, string> = {
 Активируйте пробный период и протестируйте возможности платформы самостоятельно.`,
 };
 
-export const NEW_TOKENS_TEXT = (tokens: number) => {
-    return `🎉 <b>Лимиты обновлены</b>
+const formatTokens = (value: number) => value.toLocaleString('ru-RU');
 
-Начался новый расчётный период по вашей подписке.
+export const NEW_TOKENS_TEXT = (amount: number, balance: number) => {
+    return `🎉 <b>Открылись токены за новый месяц</b>
 
-На ваш баланс начислены новые AI-токены на текущий месяц.
+Начислено: <b>${formatTokens(amount)}</b>
+Всего на балансе: <b>${formatTokens(balance)}</b>
 
-Текущий остаток: ${tokens}
-
-Продолжайте пользоваться GPT, генерацией изображений, видео и аудио без ограничений в рамках вашего тарифа.`;
+Токены, которые остались с прошлого месяца, сохранились.`;
 };

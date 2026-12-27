@@ -1,3 +1,4 @@
+import { insufficientTokensText } from '../utils/insufficient-tokens';
 import { Context, Telegraf } from 'telegraf';
 import { AiToolId, BotSession } from '@/common/services/ai';
 import { AiGenerationInput } from '@/common/services/ai/types';
@@ -28,15 +29,23 @@ function getSession(ctx: Context): BotSession {
 
 async function replyGenerationError(
     ctx: BotContext,
+    deps: AiHandlerDeps,
     i18n: ReturnType<typeof getI18nForUser>,
     error: unknown,
     toolId: AiToolId,
 ) {
     const message = error instanceof Error ? error.message : 'Ошибка запуска';
     if (message === 'INSUFFICIENT_TOKENS') {
-        await ctx.reply(i18n.aiResult.insufficientTokens, {
-            parse_mode: 'HTML',
-        });
+        await ctx.reply(
+            await insufficientTokensText(
+                deps.userModelService,
+                ctx.from!.id,
+                i18n,
+            ),
+            {
+                parse_mode: 'HTML',
+            },
+        );
         return;
     }
     await ctx.reply(
@@ -220,7 +229,7 @@ async function runImmediateMjAction(
             input,
         });
     } catch (error) {
-        await replyGenerationError(ctx, i18n, error, AiToolId.MIDJOURNEY);
+        await replyGenerationError(ctx, deps, i18n, error, AiToolId.MIDJOURNEY);
     }
 }
 
@@ -319,7 +328,7 @@ async function runImmediateSunoAction(
             input,
         });
     } catch (error) {
-        await replyGenerationError(ctx, i18n, error, AiToolId.SUNO);
+        await replyGenerationError(ctx, deps, i18n, error, AiToolId.SUNO);
     }
 }
 
@@ -430,7 +439,13 @@ export async function tryHandlePendingApiframeFollowUp(
                 input,
             });
         } catch (error) {
-            await replyGenerationError(ctx, i18n, error, AiToolId.MIDJOURNEY);
+            await replyGenerationError(
+                ctx,
+                deps,
+                i18n,
+                error,
+                AiToolId.MIDJOURNEY,
+            );
         }
         return true;
     }
@@ -478,7 +493,7 @@ export async function tryHandlePendingApiframeFollowUp(
                 input,
             });
         } catch (error) {
-            await replyGenerationError(ctx, i18n, error, AiToolId.SUNO);
+            await replyGenerationError(ctx, deps, i18n, error, AiToolId.SUNO);
         }
         return true;
     }

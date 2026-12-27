@@ -84,6 +84,14 @@ export const DEFAULT_TARIFFS: TariffConfig = {
     },
 };
 
+/** Splits a period's tokens into monthly shares; the remainder goes first. */
+export function monthlyShares(credits: number, months: number): number[] {
+    const share = Math.floor(credits / months);
+    return Array.from({ length: months }, (_, month) =>
+        month === 0 ? credits - share * (months - 1) : share,
+    );
+}
+
 /** "Enough for" numbers on the tariff cards, derived from the token amount. */
 export const tariffUsage = (credits: number) => ({
     textRequests: credits,

@@ -1,8 +1,13 @@
 import { UserModelService } from '@/common/models/user';
 import { Telegraf } from 'telegraf';
-import { getFreeSubKeyboard, getSubActivateKeyboard } from '../keyboards';
+import {
+    getFreeSubKeyboard,
+    getMySubKeyboard,
+    getSubActivateKeyboard,
+} from '../keyboards';
 import { getDateEndSub, getDateEndSubToDb } from '../utils';
 import { SubscribeType } from '@/generated/prisma/enums';
+import { TRIAL_TOKENS } from '@/common/config';
 import { getI18nForUser } from '../i18n';
 import { registerLocalizedHears } from '../i18n/register-localized-hears';
 
@@ -42,6 +47,16 @@ export const registerTestSubHandler = (
             );
             const i18n = getI18nForUser(user);
 
+            // Old keyboards still have this button: a second trial must not
+            // be given, and a paid subscription must not be overwritten.
+            if (!user || user.useFreeSub || user.isSubscriptionActive) {
+                await ctx.reply(i18n.freeSub.unavailable, {
+                    ...getMySubKeyboard(i18n),
+                    parse_mode: 'HTML',
+                });
+                return;
+            }
+
             await userModelService.updateUserByTelegramId(
                 ctx.from.id.toString(),
                 {
@@ -50,7 +65,7 @@ export const registerTestSubHandler = (
                     subscriptionEndsAt: getDateEndSubToDb(7),
                     isSubscriptionActive: true,
                     lastSubscriptionType: SubscribeType.FREE,
-                    tokenLeft: 309,
+                    tokenLeft: TRIAL_TOKENS,
                 },
             );
 

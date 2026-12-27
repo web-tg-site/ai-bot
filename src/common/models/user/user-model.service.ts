@@ -15,11 +15,8 @@ import {
     RunningOutSubscriptionUsers,
     UsersWithoutFreeSubscription,
 } from './types';
-import { WHERE_FOR_GET_USER_WITH_NEED_TO_GET_SUBS_AND_UPDATE_CONFIG } from './config';
-import {
-    TOKENS_NUMBER_BY_SUB_NAME,
-    getSubscriptionDurationDays,
-} from '@/common/config';
+import { getSubscriptionDurationDays } from '@/common/config';
+import { type LockedTokens, tokenSchedule } from './token-schedule';
 
 @Injectable()
 export class UserModelService {
@@ -207,6 +204,12 @@ export class UserModelService {
         const transactionOps = users.flatMap((user) => {
             if (user.nextSubscription) {
                 const nextSub = user.nextSubscription;
+                const now = new Date();
+                const schedule = tokenSchedule(
+                    nextSub.subType,
+                    nextSub.subPlan,
+                    now,
+                );
 
                 activatedNextSubUsers.push({
                     telegramId: user.telegramId,
@@ -220,14 +223,19 @@ export class UserModelService {
                         data: {
                             subscribeType: nextSub.subType,
                             subscribePlan: nextSub.subPlan,
-                            subscriptionStartsAt: new Date(),
+                            subscriptionStartsAt: now,
                             subscriptionEndsAt: nextSub.subscriptionEndsAt,
                             isSubscriptionActive: true,
                             lastSubscriptionType: user.subscribeType,
-                            tokenLeft:
-                                TOKENS_NUMBER_BY_SUB_NAME[nextSub.subType],
-                            lastTokenIssueAt: new Date(),
+                            tokenLeft: schedule[0].amount,
+                            lastTokenIssueAt: now,
                         },
+                    }),
+                    this.prismaService.tokenGrant.createMany({
+                        data: schedule.map((grant) => ({
+                            ...grant,
+                            userId: user.id,
+                        })),
                     }),
                     this.prismaService.nextSubscriptionOfUser.delete({
                         where: { userId: user.id },
@@ -252,6 +260,9 @@ export class UserModelService {
                         tokenLeft: 0,
                     },
                 }),
+                this.prismaService.tokenGrant.deleteMany({
+                    where: { userId: user.id, issuedAt: null },
+                }),
             ];
         });
 
@@ -262,24 +273,19 @@ export class UserModelService {
         return { activatedNextSubUsers, deactivatedUsers };
     }
 
-    public async getUsersWithNeedToGetSubs(): Promise<
-        { telegramId: string; subscribeType: SubscribeType }[]
-    > {
-        const oneMonthAgoBounds = this.getMonthBounds(1, 'past');
-        const oneMonthFromNowBounds = this.getMonthBounds(1, 'future');
-
-        return await this.prismaService.user.findMany({
-            where: {
-                ...WHERE_FOR_GET_USER_WITH_NEED_TO_GET_SUBS_AND_UPDATE_CONFIG(
-                    oneMonthFromNowBounds,
-                    oneMonthAgoBounds,
-                ),
-            },
-            select: {
-                telegramId: true,
-                subscribeType: true,
-            },
+    /** The nearest locked share of tokens and everything locked in total. */
+    public async getLockedTokens(userId: string): Promise<LockedTokens | null> {
+        const grants = await this.prismaService.tokenGrant.findMany({
+            where: { userId, issuedAt: null },
+            orderBy: { dueAt: 'asc' },
+            select: { amount: true, dueAt: true },
         });
+        if (!grants.length) return null;
+        return {
+            nextAmount: grants[0].amount,
+            nextAt: grants[0].dueAt,
+            total: grants.reduce((sum, grant) => sum + grant.amount, 0),
+        };
     }
 
     // Создания
@@ -399,28 +405,51 @@ export class UserModelService {
         return { success: true, balance: user?.tokenLeft ?? 0 };
     }
 
-    public async updateUserTokenForUsersWithNeedToGetSubs() {
-        const users = await this.getUsersWithNeedToGetSubs();
-
-        await this.prismaService.$transaction(
-            users.map((user) =>
-                this.prismaService.user.update({
-                    where: { telegramId: user.telegramId },
-                    data: {
-                        tokenLeft:
-                            TOKENS_NUMBER_BY_SUB_NAME[user.subscribeType],
-                        lastTokenIssueAt: new Date(),
-                    },
-                }),
-            ),
-        );
-
-        return users.map((user) => {
-            return {
-                telegramId: user.telegramId,
-                tokenLeft: TOKENS_NUMBER_BY_SUB_NAME[user.subscribeType],
-            };
+    /**
+     * Unlocks every share due by the end of today. A share missed because the
+     * bot was down is picked up by the next run, and none is issued twice.
+     */
+    public async issueDueTokens(): Promise<
+        { telegramId: string; amount: number; tokenLeft: number }[]
+    > {
+        const due = await this.prismaService.tokenGrant.findMany({
+            where: {
+                issuedAt: null,
+                dueAt: { lte: this.getDayBounds(0, 'future').end },
+                user: { isSubscriptionActive: true },
+            },
+            orderBy: { dueAt: 'asc' },
+            select: { id: true, userId: true, amount: true },
         });
+
+        const issued = new Map<
+            string,
+            { telegramId: string; amount: number; tokenLeft: number }
+        >();
+        for (const grant of due) {
+            const user = await this.prismaService.$transaction(async (tx) => {
+                const now = new Date();
+                const { count } = await tx.tokenGrant.updateMany({
+                    where: { id: grant.id, issuedAt: null },
+                    data: { issuedAt: now },
+                });
+                if (!count) return null;
+                return tx.user.update({
+                    where: { id: grant.userId },
+                    data: {
+                        tokenLeft: { increment: grant.amount },
+                        lastTokenIssueAt: now,
+                    },
+                    select: { telegramId: true, tokenLeft: true },
+                });
+            });
+            if (!user) continue;
+            issued.set(grant.userId, {
+                ...user,
+                amount: (issued.get(grant.userId)?.amount ?? 0) + grant.amount,
+            });
+        }
+        return [...issued.values()];
     }
 
     public async activatePaidSubscription(
@@ -453,6 +482,7 @@ export class UserModelService {
 
         const now = new Date();
         const durationDays = getSubscriptionDurationDays(subscribePlan);
+        const schedule = tokenSchedule(subscribeType, subscribePlan, now);
 
         const hasActiveSubscription =
             user.isSubscriptionActive &&
@@ -475,9 +505,13 @@ export class UserModelService {
                 subscriptionEndsAt,
                 isSubscriptionActive: true,
                 lastSubscriptionType: user.subscribeType,
-                tokenLeft: TOKENS_NUMBER_BY_SUB_NAME[subscribeType],
+                // Tokens bought earlier stay on the balance.
+                tokenLeft: { increment: schedule[0].amount },
                 lastTokenIssueAt: now,
             },
+        });
+        await tx.tokenGrant.createMany({
+            data: schedule.map((grant) => ({ ...grant, userId })),
         });
 
         return { subscriptionEndsAt };
@@ -489,22 +523,6 @@ export class UserModelService {
         targetDate.setDate(
             targetDate.getDate() +
                 (direction === 'past' ? -daysOffset : daysOffset),
-        );
-
-        const start = new Date(targetDate);
-        start.setHours(0, 0, 0, 0);
-
-        const end = new Date(targetDate);
-        end.setHours(23, 59, 59, 999);
-
-        return { start, end };
-    }
-
-    private getMonthBounds(monthsOffset: number, direction: 'past' | 'future') {
-        const targetDate = new Date();
-        targetDate.setMonth(
-            targetDate.getMonth() +
-                (direction === 'past' ? -monthsOffset : monthsOffset),
         );
 
         const start = new Date(targetDate);

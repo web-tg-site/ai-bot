@@ -1,8 +1,6 @@
 import { SUB_PLAN_TO_COST } from '@/common/services/bot/records';
-import {
-    getSubscriptionDurationDays,
-    TOKENS_NUMBER_BY_SUB_NAME,
-} from '@/common/config';
+import { tokenSchedule } from '@/common/models/user/token-schedule';
+import { getSubscriptionDurationDays } from '@/common/config';
 import { ru } from '@/common/services/bot/i18n/locales/ru';
 import { isMenuButton } from '@/common/services/bot/i18n/bot-actions';
 import {
@@ -123,8 +121,9 @@ describe('a price change in the CRM', () => {
             usdt: 42.5,
             stars: 3100,
         });
-        expect(TOKENS_NUMBER_BY_SUB_NAME.LITE).toBe(4000);
-        expect(TOKENS_NUMBER_BY_SUB_NAME.FREE).toBe(309);
+        expect(
+            tokenSchedule('LITE', 'MONTHLY', new Date()).map((g) => g.amount),
+        ).toEqual([4000]);
         expect(getSubscriptionDurationDays('YEARLY')).toBe(720);
     });
 

@@ -197,6 +197,8 @@ Select a tool below.`,
             '⏳ Creating dub… This may take several minutes.',
         insufficientTokens:
             '❌ Not enough tokens. Upgrade your subscription or wait for the next token allocation.',
+        insufficientTokensLocked: (locked) =>
+            `❌ Not enough tokens.\n\nThe next <b>${formatNumber(locked.nextAmount, UserLanguage.EN)}</b> unlock on <b>${formatDate(locked.nextAt, UserLanguage.EN)}</b>. Need them sooner? Buy another subscription: its first tokens arrive at once.`,
         noSubscription:
             '❌ An active subscription is required to use AI tools.\n\nTap «Subscription plans» to choose a plan.',
         error: (message) => `❌ Generation error:\n\n${message}`,
@@ -228,15 +230,23 @@ Select a tool below.`,
                 'Could not create the payment. Please try again later.',
         },
         sendTextOrFile: 'Send text or a file for generation.',
-        mySubscription: (subscribeType, tokenLeft, subscriptionEndsAt) => {
+        mySubscription: (
+            subscribeType,
+            tokenLeft,
+            subscriptionEndsAt,
+            locked,
+        ) => {
             const endDate = subscriptionEndsAt
                 ? formatDate(subscriptionEndsAt, UserLanguage.EN)
                 : '—';
+            const unlocks = locked
+                ? `\nNext <b>${formatNumber(locked.nextAmount, UserLanguage.EN)}</b> unlock on: <b>${formatDate(locked.nextAt, UserLanguage.EN)}</b>`
+                : '';
 
             return `📋 <b>My subscription</b>
 
 Plan: <b>${subscribeType}</b>
-Tokens left: <b>${formatNumber(tokenLeft, UserLanguage.EN)}</b>
+Tokens left: <b>${formatNumber(tokenLeft, UserLanguage.EN)}</b>${unlocks}
 Valid until: <b>${endDate}</b>`;
         },
     },
@@ -267,11 +277,16 @@ Now choose a plan based on how intensively you use the platform.
 Choose a plan below.`,
         subTextForSubType: (type, plan) => {
             const { credits } = currentTariffs().tariffs[type].prices[plan];
+            const months = currentTariffs().periods[plan];
+            const monthly =
+                months > 1
+                    ? `, ${formatNum(Math.floor(credits / months))} per month`
+                    : '';
 
             return `<b>${en.records.subTypeToText[type]}</b>
 
 Access period: ${en.records.subPlanToPeriod[plan]}
-AI tokens: ${formatNum(credits)}
+AI tokens: ${formatNum(credits)}${monthly}
 
 ${en.records.subTypeDescription[type]}
 
@@ -282,6 +297,8 @@ Tap the button below to pay with Telegram Stars.`;
         },
     },
     freeSub: {
+        unavailable:
+            'The free trial is available once and only without an active subscription. Choose a plan to continue.',
         text: `🎁 <b>7-day trial access</b>
 
 Try all ${BOT_NAME} features for free.

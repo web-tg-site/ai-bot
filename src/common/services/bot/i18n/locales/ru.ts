@@ -199,6 +199,8 @@ export const ru: I18nBundle = {
             '⏳ Создаём дубляж… Это может занять несколько минут.',
         insufficientTokens:
             '❌ Недостаточно токенов. Пополните подписку или дождитесь начисления токенов.',
+        insufficientTokensLocked: (locked) =>
+            `❌ Недостаточно токенов.\n\nСледующие <b>${formatNumber(locked.nextAmount, UserLanguage.RU)}</b> откроются <b>${formatDate(locked.nextAt, UserLanguage.RU)}</b>. Если нужны раньше, оформите ещё одну подписку: её первые токены придут сразу.`,
         noSubscription:
             '❌ Для использования AI-инструментов нужна активная подписка.\n\nНажмите «Тарифы подписок», чтобы выбрать план.',
         error: (message) => `❌ Ошибка генерации:\n\n${message}`,
@@ -229,15 +231,23 @@ export const ru: I18nBundle = {
             checkoutFailed: 'Не удалось создать платёж. Попробуйте позже.',
         },
         sendTextOrFile: 'Отправьте текст или файл для генерации.',
-        mySubscription: (subscribeType, tokenLeft, subscriptionEndsAt) => {
+        mySubscription: (
+            subscribeType,
+            tokenLeft,
+            subscriptionEndsAt,
+            locked,
+        ) => {
             const endDate = subscriptionEndsAt
                 ? formatDate(subscriptionEndsAt, UserLanguage.RU)
                 : '—';
+            const unlocks = locked
+                ? `\nСледующие <b>${formatNumber(locked.nextAmount, UserLanguage.RU)}</b> откроются: <b>${formatDate(locked.nextAt, UserLanguage.RU)}</b>`
+                : '';
 
             return `📋 <b>Моя подписка</b>
 
 Тариф: <b>${subscribeType}</b>
-Токенов осталось: <b>${formatNumber(tokenLeft, UserLanguage.RU)}</b>
+Токенов осталось: <b>${formatNumber(tokenLeft, UserLanguage.RU)}</b>${unlocks}
 Действует до: <b>${endDate}</b>`;
         },
     },
@@ -268,11 +278,16 @@ export const ru: I18nBundle = {
 Выберите подходящий тариф ниже.`,
         subTextForSubType: (type, plan) => {
             const { credits } = currentTariffs().tariffs[type].prices[plan];
+            const months = currentTariffs().periods[plan];
+            const monthly =
+                months > 1
+                    ? `, по ${formatNum(Math.floor(credits / months))} в месяц`
+                    : '';
 
             return `<b>${ru.records.subTypeToText[type]}</b>
 
 Срок доступа: ${ru.records.subPlanToPeriod[plan]}
-AI-токены: ${formatNum(credits)}
+AI-токены: ${formatNum(credits)}${monthly}
 
 ${ru.records.subTypeDescription[type]}
 
@@ -283,6 +298,8 @@ ${getTariffIncludesText(type, plan, ru)}
         },
     },
     freeSub: {
+        unavailable:
+            'Тестовый доступ даётся один раз и только без действующей подписки. Выберите подходящий тариф, чтобы продолжить.',
         text: `🎁 <b>Тестовый доступ на 7 дней</b>
 
 Попробуйте все возможности ${BOT_NAME} бесплатно.

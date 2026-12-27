@@ -55,6 +55,7 @@ export class MeController {
             isSubscriptionActive: user.isSubscriptionActive,
             subscriptionEndsAt: user.subscriptionEndsAt,
             tokenLeft: user.tokenLeft,
+            lockedTokens: await this.userModelService.getLockedTokens(user.id),
             useFreeSub: user.useFreeSub,
             canActivateTrial: !user.useFreeSub,
             email: user.email,

@@ -111,9 +111,8 @@ export class SubscriptionCron implements OnModuleInit {
             0,
         );
 
-        // Продление токенов для пользователей через каждый месяц действующей подписки
-        const usersWithNewTokens =
-            await this.userModelService.updateUserTokenForUsersWithNeedToGetSubs();
+        // Разблокировка очередной месячной части токенов
+        const usersWithNewTokens = await this.userModelService.issueDueTokens();
 
         // Отправка сообщений о продлении токенов
         await this.sendMessageToUsersWithNewTokens(usersWithNewTokens);
@@ -136,12 +135,12 @@ export class SubscriptionCron implements OnModuleInit {
     }
 
     private async sendMessageToUsersWithNewTokens(
-        users: { telegramId: string; tokenLeft: number }[],
+        users: { telegramId: string; amount: number; tokenLeft: number }[],
     ) {
         for (const user of users) {
             await this.botService.sendMessage(
                 user.telegramId,
-                NEW_TOKENS_TEXT(user.tokenLeft),
+                NEW_TOKENS_TEXT(user.amount, user.tokenLeft),
                 {
                     parse_mode: 'HTML',
                 },
