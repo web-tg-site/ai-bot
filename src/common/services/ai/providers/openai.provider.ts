@@ -30,7 +30,7 @@ import {
 } from '@/common/services/bot/utils/image-references';
 import { OpenRouterProvider } from './openrouter.provider';
 
-const GPT_IMAGE_MODEL = 'gpt-image-1-mini';
+const GPT_IMAGE_MODEL = 'gpt-image-2.6-sunburst';
 const TRANSCRIBE_MODEL = 'gpt-4o-mini-transcribe';
 const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
 const PORTRAIT_ASPECT_RATIOS = new Set(['4:5', '3:4', '2:3', '9:16']);

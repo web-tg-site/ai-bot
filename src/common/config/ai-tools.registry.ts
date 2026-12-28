@@ -59,7 +59,7 @@ export const AI_TOOLS_REGISTRY: AiToolConfig[] = [
         label: 'Sora',
         category: 'image',
         provider: AiProviderId.OPENAI,
-        model: 'gpt-image-1-mini',
+        model: 'gpt-image-2.6-sunburst',
         baseTokenCost: 40,
         accepts: ['text', 'photo'],
         isAsync: false,
