@@ -15,6 +15,7 @@ import { RedisService } from '@/common/services/redis';
 
 import { SupportService } from '@/common/support/support.service';
 import { PromoService } from '@/common/promo/promo.service';
+import { AgeCheckService } from '@/common/age-check';
 
 export type BotHandlerDeps = {
     userModelService: UserModelService;
@@ -31,4 +32,5 @@ export type BotHandlerDeps = {
     redisService: RedisService;
     promoService: PromoService;
     supportService: SupportService;
+    ageCheckService: AgeCheckService;
 };

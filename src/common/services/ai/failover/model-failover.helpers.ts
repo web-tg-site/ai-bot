@@ -164,6 +164,8 @@ export function buildFailoverChain(params: {
         if (tried.has(tool.id)) return false;
         if (tool.category !== failed.category) return false;
         if (!isFailoverEligibleTool(tool.id)) return false;
+        // Never redirect a request into an 18+ model on the user's behalf.
+        if (tool.ageRestricted) return false;
         return toolAcceptsInput(tool, required);
     })
         .map((tool) => ({

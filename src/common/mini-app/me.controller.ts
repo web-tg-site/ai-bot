@@ -8,11 +8,19 @@ import {
     Post,
     UseGuards,
 } from '@nestjs/common';
-import { IsBoolean, IsEmail, IsIn, IsOptional } from 'class-validator';
+import {
+    Equals,
+    IsBoolean,
+    IsEmail,
+    IsIn,
+    IsOptional,
+    IsString,
+} from 'class-validator';
 import { CurrentUser, TelegramJwtGuard } from '@/common/auth';
 import type { CurrentUserPayload } from '@/common/auth';
 import { UserModelService } from '@/common/models/user';
-import { UserLanguage } from '@/generated/prisma/enums';
+import { AgeCheckSource, UserLanguage } from '@/generated/prisma/enums';
+import { AgeCheckService, parseBirthDate } from '@/common/age-check';
 
 class UpdateMeDto {
     @IsOptional()
@@ -28,10 +36,23 @@ class UpdateMeDto {
     autoModelFailover?: boolean;
 }
 
+class AgeCheckDto {
+    /** YYYY-MM-DD */
+    @IsString()
+    birthDate!: string;
+
+    /** The consent checkbox; the request is refused without it. */
+    @Equals(true)
+    accepted!: boolean;
+}
+
 @Controller('api/me')
 @UseGuards(TelegramJwtGuard)
 export class MeController {
-    constructor(private readonly userModelService: UserModelService) {}
+    constructor(
+        private readonly userModelService: UserModelService,
+        private readonly ageCheckService: AgeCheckService,
+    ) {}
 
     @Get()
     async getMe(@CurrentUser() current: CurrentUserPayload) {
@@ -62,7 +83,30 @@ export class MeController {
             language: user.language,
             hasCompletedOnboarding: user.hasCompletedOnboarding,
             autoModelFailover: user.autoModelFailover,
+            ageCheck: await this.ageCheckService.getStatus(user.id),
         };
+    }
+
+    /** 18+ check for adult-only models: the first answer is final. */
+    @Post('age-check')
+    async submitAgeCheck(
+        @CurrentUser() current: CurrentUserPayload,
+        @Body() body: AgeCheckDto,
+    ) {
+        const birthDate = parseBirthDate(body.birthDate);
+        if (!birthDate) {
+            throw new HttpException(
+                { error: 'INVALID_BIRTH_DATE', message: 'Неверная дата' },
+                HttpStatus.BAD_REQUEST,
+            );
+        }
+        const ageCheck = await this.ageCheckService.submit({
+            userId: current.id,
+            telegramId: current.telegramId,
+            birthDate,
+            source: AgeCheckSource.MINI_APP,
+        });
+        return { ageCheck };
     }
 
     @Patch()

@@ -46,6 +46,7 @@ import {
 import { VideoToolSettings } from '@/common/types/video-tool-settings.type';
 import { SubscribeType } from '@/generated/prisma/enums';
 import { Context, Markup, Telegraf } from 'telegraf';
+import { AGE_CHECK_START_PARAM } from '@/common/age-check';
 import { generateAiKeyboard } from '../keyboards';
 import {
     extractFilesFromMessage,
@@ -323,6 +324,45 @@ export const registerAiToolHandlers = (bot: Telegraf, deps: AiHandlerDeps) => {
     });
 };
 
+/**
+ * Adult-only models (Seedream) need the 18+ check, which lives in the mini-app.
+ * Replies and returns false while the user hasn't passed it.
+ */
+async function ensureAgeAllowed(
+    ctx: BotContext,
+    deps: AiHandlerDeps,
+    toolId: AiToolId,
+    userId: string,
+    i18n: ReturnType<typeof getI18nForUser>,
+): Promise<boolean> {
+    const tool = getToolById(toolId);
+    if (!tool?.ageRestricted) return true;
+
+    const status = await deps.ageCheckService.getStatus(userId);
+    if (status === 'confirmed') return true;
+
+    if (status === 'underage') {
+        await ctx.reply(i18n.aiResult.ageRestricted(tool.label), {
+            parse_mode: 'HTML',
+        });
+        return false;
+    }
+
+    const username = ctx.botInfo?.username;
+    await ctx.reply(i18n.aiResult.ageCheckRequired(tool.label), {
+        parse_mode: 'HTML',
+        ...(username
+            ? Markup.inlineKeyboard([
+                  Markup.button.url(
+                      i18n.aiResult.ageCheckButton,
+                      `https://t.me/${username}/app?startapp=${AGE_CHECK_START_PARAM}`,
+                  ),
+              ])
+            : {}),
+    });
+    return false;
+}
+
 async function selectTool(
     ctx: BotContext,
     deps: AiHandlerDeps,
@@ -346,6 +386,8 @@ async function selectTool(
 
     const tool = getToolById(toolId);
     if (!tool) return;
+
+    if (!(await ensureAgeAllowed(ctx, deps, toolId, user.id, i18n))) return;
 
     const session = getSession(ctx);
     const gptDefaults = getGptSessionDefaults(session.ai);
@@ -3655,6 +3697,9 @@ async function runGeneration(
     >,
 ) {
     if (!ctx.from) return;
+
+    // Also here: a session may still hold Seedream from before the check.
+    if (!(await ensureAgeAllowed(ctx, deps, toolId, user.id, i18n))) return;
 
     const errorContext = generationErrorContext(toolId, input);
 

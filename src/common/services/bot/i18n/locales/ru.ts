@@ -173,6 +173,14 @@ export const ru: I18nBundle = {
             '⏳ Генерация запущена. Результат придёт в этот чат, когда будет готов.',
         midjourneyFallback:
             '⚠️ Midjourney сейчас недоступен (сбой на стороне провайдера). Генерирую через Flux…',
+        ageCheckRequired: (toolName) =>
+            `🔞 <b>${toolName}</b> доступен только с 18 лет.\n\n` +
+            'Модель может создавать изображения для взрослой аудитории. ' +
+            'Подтвердите возраст один раз в мини-приложении, и доступ откроется и здесь, в боте.',
+        ageCheckButton: 'Подтвердить возраст',
+        ageRestricted: (toolName) =>
+            `🔞 <b>${toolName}</b> доступен только пользователям старше 18 лет. ` +
+            'Для похожих задач подойдут Nano Banana и Flux.',
         failoverRedirect: (fromName, toName, settingsUrl) => {
             const settingsLabel = settingsUrl
                 ? `<a href="${settingsUrl}">настройки БОТА</a>`

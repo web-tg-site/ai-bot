@@ -171,6 +171,14 @@ Select a tool below.`,
             '⏳ Generation started. The result will arrive in this chat when ready.',
         midjourneyFallback:
             '⚠️ Midjourney is currently unavailable (provider issue). Generating with Flux…',
+        ageCheckRequired: (toolName) =>
+            `🔞 <b>${toolName}</b> is for adults only (18+).\n\n` +
+            'This model can create images for adult audiences. ' +
+            'Confirm your age once in the mini app, and access opens here in the bot too.',
+        ageCheckButton: 'Confirm age',
+        ageRestricted: (toolName) =>
+            `🔞 <b>${toolName}</b> is available only to users aged 18 and over. ` +
+            'Nano Banana and Flux work for similar tasks.',
         failoverRedirect: (fromName, toName, settingsUrl) => {
             const settingsLabel = settingsUrl
                 ? `<a href="${settingsUrl}">BOT settings</a>`
