@@ -514,7 +514,10 @@ export class OpenAiProvider {
             );
         }
 
-        const quality = this.normalizeQuality(input.quality);
+        // «auto» on gpt-image-2.6 tends to pick high quality, which costs
+        // ~4× medium; users who want high pick it explicitly.
+        const picked = this.normalizeQuality(input.quality);
+        const quality = picked === 'auto' ? 'medium' : picked;
         const size = this.mapAspectRatioToSize(input.aspectRatio);
         const model =
             getToolById(AiToolId.GPT_IMAGES)?.model ?? GPT_IMAGE_MODEL;

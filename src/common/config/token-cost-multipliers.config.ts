@@ -46,6 +46,7 @@ const VIDEO_TOOLS_WITH_RESOLUTION_COST: AiToolId[] = [
     AiToolId.KLING,
     AiToolId.KLING_MOTION,
     AiToolId.VEO,
+    AiToolId.LUMA_RAY,
 ];
 
 const VIDEO_TOOLS_WITH_QUALITY_COST: AiToolId[] = [];
@@ -67,6 +68,13 @@ export function getImageQualityMultiplier(
     if (!quality || !IMAGE_TOOLS_WITH_QUALITY_COST.includes(toolId)) {
         return 1.0;
     }
+    // gpt-image-2.6: a high-quality picture costs ~4× a medium one
+    // (≈ $0.13–0.19 vs $0.03–0.05). «auto» is sent as medium.
+    if (toolId === AiToolId.GPT_IMAGES) {
+        if (quality === 'high') return 2.5;
+        if (quality === 'low') return 0.5;
+        return 1.0;
+    }
     return IMAGE_QUALITY_MULTIPLIERS[quality] ?? 1.0;
 }
 
@@ -77,10 +85,23 @@ export function getVideoResolutionMultiplier(
     if (!resolution || !VIDEO_TOOLS_WITH_RESOLUTION_COST.includes(toolId)) {
         return 1.0;
     }
+    // Seedance 2.5 is billed per video token (pixels × frames), so cost
+    // grows with the area: ≈ $0.10 / $0.23 / $0.52 per second at 480p / 720p / 1080p.
     if (toolId === AiToolId.SEEDANCE) {
-        if (resolution === '1080p') return 1.5;
-        if (resolution === '720p') return 1.25;
+        if (resolution === '1080p') return 5.0;
+        if (resolution === '720p') return 2.25;
         return 1.0;
+    }
+    // Veo 3.1 Fast: $0.10 / $0.12 / $0.30 per second at 720p / 1080p / 4K.
+    if (
+        toolId === AiToolId.VEO &&
+        (resolution === '4k' || resolution === '4K')
+    ) {
+        return 3.0;
+    }
+    // Luma Ray 3.2 1080p costs 4× its 720p (400 vs 100 credits per 5 s).
+    if (toolId === AiToolId.LUMA_RAY && resolution === '1080p') {
+        return 2.25;
     }
     if (
         (toolId === AiToolId.KLING || toolId === AiToolId.KLING_MOTION) &&

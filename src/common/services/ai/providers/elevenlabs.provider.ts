@@ -39,6 +39,14 @@ export function isElevenLabsDubbingResultUrl(url?: string): boolean {
 }
 
 const MAX_TEXT_LENGTH = 5000;
+
+/**
+ * Multilingual TTS costs $0.08 per 1000 characters. At 500 tokens per $1
+ * (AI cost = 20% of revenue) that is 4 tokens per 100 characters.
+ */
+export function elevenLabsTtsTokens(characters: number): number {
+    return Math.max(10, Math.ceil((characters * 4) / 100));
+}
 const DUBBING_JOB_SEPARATOR = '::';
 const GEO_BLOCK_MESSAGE =
     'Сервис озвучки недоступен из вашего региона. Попробуйте позже или выберите другой инструмент.';
@@ -361,6 +369,9 @@ export class ElevenLabsProvider {
             type: 'audio',
             buffer,
             mimeType: 'audio/mpeg',
+            actualTokenCost: elevenLabsTtsTokens(
+                Math.min(text.length, MAX_TEXT_LENGTH),
+            ),
         };
     }
 
