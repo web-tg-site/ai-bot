@@ -28,6 +28,8 @@ export type AiToolConfig = {
     accepts: AiInputType[];
     isAsync: boolean;
     instruction: string;
+    /** Adults only: the user must pass the 18+ check before generating. */
+    ageRestricted?: boolean;
 };
 
 export const AI_TOOLS_REGISTRY: AiToolConfig[] = [
@@ -99,6 +101,7 @@ export const AI_TOOLS_REGISTRY: AiToolConfig[] = [
         baseTokenCost: 20,
         accepts: ['text', 'photo'],
         isAsync: false,
+        ageRestricted: true,
         instruction:
             'Опишите задачу и при желании добавьте референсы (до 10 изображений). Чем точнее вы укажете роль каждого изображения, тем предсказуемее будет результат.',
     },
@@ -286,6 +289,9 @@ export const AI_TOOLS_REGISTRY: AiToolConfig[] = [
 
 export const getToolById = (id: AiToolId): AiToolConfig | undefined =>
     AI_TOOLS_REGISTRY.find((t) => t.id === id);
+
+export const isAgeRestrictedTool = (id: AiToolId | string): boolean =>
+    AI_TOOLS_REGISTRY.some((tool) => tool.id === id && tool.ageRestricted);
 
 export const getToolByLabel = (label: string): AiToolConfig | undefined => {
     for (const tool of AI_TOOLS_REGISTRY) {

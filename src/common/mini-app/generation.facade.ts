@@ -4,6 +4,7 @@ import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { UserModelService } from '@/common/models/user';
 import { GptConversationModelService } from '@/common/models/gpt-conversation';
 import { getToolById } from '@/common/config/ai-tools.registry';
+import { AgeCheckService } from '@/common/age-check';
 import { isVideoFlowTool } from '@/common/config/video-editor-capabilities.config';
 import { compressGptHistoryImage } from '@/common/utils/compress-reference-image';
 import {
@@ -87,6 +88,7 @@ export class GenerationFacade {
         private readonly videoCapabilitiesService: VideoCapabilitiesService,
         private readonly modelFailoverService: ModelFailoverService,
         private readonly jobMediaResolver: JobMediaResolverService,
+        private readonly ageCheckService: AgeCheckService,
         @InjectPinoLogger(GenerationFacade.name)
         private readonly logger: PinoLogger,
     ) {}
@@ -122,6 +124,22 @@ export class GenerationFacade {
                 { error: 'Неизвестный инструмент' },
                 HttpStatus.BAD_REQUEST,
             );
+        }
+
+        if (tool.ageRestricted) {
+            const ageCheck = await this.ageCheckService.getStatus(user.id);
+            if (ageCheck !== 'confirmed') {
+                throw new HttpException(
+                    {
+                        error:
+                            ageCheck === 'underage'
+                                ? 'AGE_RESTRICTED'
+                                : 'AGE_CHECK_REQUIRED',
+                        message: 'Модель доступна только с 18 лет',
+                    },
+                    HttpStatus.FORBIDDEN,
+                );
+            }
         }
 
         let input = { ...params.input };

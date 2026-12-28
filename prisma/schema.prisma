@@ -190,6 +190,7 @@ model User {
   promoId      String?
   promo        PromoCode? @relation(fields: [promoId], references: [id])
   promoRedemptions PromoRedemption[]
+  ageConsent   AgeConsent?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -448,4 +449,29 @@ model TariffSettings {
   updatedAt DateTime @updatedAt
 
   @@map("tariff_settings")
+}
+
+enum AgeCheckSource {
+  MINI_APP
+  BOT
+}
+
+/// 18+ check for adult-only models (Seedream). One row per user, never edited:
+/// the first answer is final, so a minor can't retry with another birth date.
+model AgeConsent {
+  id           String         @id @default(uuid())
+  userId       String         @unique
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Snapshot, so the record still says who answered.
+  telegramId   String
+  birthDate    DateTime       @db.Date
+  /// Age >= 18 on the day of the answer. false = access closed for good.
+  isAdult      Boolean
+  /// Version of the consent text the user accepted (AGE_CONSENT_TERMS_VERSION).
+  termsVersion String
+  source       AgeCheckSource
+  createdAt    DateTime       @default(now())
+
+  @@index([createdAt])
+  @@map("age_consents")
 }

@@ -30,6 +30,7 @@ import { SupportModule } from '@/common/support/support.module';
 import { MailModule } from '@/common/mail/mail.module';
 import { WebsiteSupportController } from '@/common/controllers/website-support.controller';
 import { PromoModule } from '@/common/promo/promo.module';
+import { AgeCheckModule } from '@/common/age-check';
 import { PaymentCron } from '@/common/crons/payment';
 
 @Module({
@@ -52,6 +53,7 @@ import { PaymentCron } from '@/common/crons/payment';
         AntilopayModule,
         TelegramStarsModule,
         PromoModule,
+        AgeCheckModule,
         MailModule,
         SupportModule,
         AuthModule,

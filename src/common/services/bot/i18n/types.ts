@@ -64,6 +64,9 @@ export type I18nBundle = {
         generating: string;
         asyncStarted: string;
         midjourneyFallback: string;
+        ageCheckRequired: (toolName: string) => string;
+        ageCheckButton: string;
+        ageRestricted: (toolName: string) => string;
         failoverRedirect: (
             fromName: string,
             toName: string,

@@ -10,6 +10,7 @@ import { ShkeeperModule } from '@/common/services/shkeeper';
 import { AntilopayModule } from '@/common/services/antilopay';
 import { TelegramStarsModule } from '@/common/services/telegram-stars';
 import { PromoModule } from '@/common/promo/promo.module';
+import { AgeCheckModule } from '@/common/age-check';
 import { PromoController } from './promo.controller';
 import { MeController } from './me.controller';
 import { SubscriptionsController } from './subscriptions.controller';
@@ -32,6 +33,7 @@ import { GenerationFacade } from './generation.facade';
         AntilopayModule,
         TelegramStarsModule,
         PromoModule,
+        AgeCheckModule,
     ],
     controllers: [
         MeController,
