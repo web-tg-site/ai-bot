@@ -29,7 +29,9 @@ type AdminJwtPayload = { sub: string; kind: 'admin'; role: AdminRole };
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_CODE_ATTEMPTS = 5;
-const SESSION_TTL = '12h';
+/** Counted from the last visit: see `renew`. */
+const SESSION_TTL = '21d';
+const RENEW_AFTER_MS = 60 * 60 * 1000;
 const CODES_WINDOW_MS = 15 * 60 * 1000;
 const MAX_CODES_PER_EMAIL = 5;
 const MAX_CODES_PER_IP = 20;
@@ -95,7 +97,7 @@ export class AdminAuthService {
         return this.sendCode(admin.id, email);
     }
 
-    /** Step 2: code from the email. Returns a 12-hour session token. */
+    /** Step 2: code from the email. Returns a session token. */
     async verifyCode(
         challengeId: string,
         code: string,
@@ -116,15 +118,8 @@ export class AdminAuthService {
         });
 
         const admin = challenge.admin;
-        const payload: AdminJwtPayload = {
-            sub: admin.id,
-            kind: 'admin',
-            role: admin.role,
-        };
         return {
-            accessToken: jwt.sign(payload, this.secret, {
-                expiresIn: SESSION_TTL,
-            }),
+            accessToken: this.issueToken(admin),
             admin: {
                 id: admin.id,
                 email: admin.email ?? '',
@@ -173,6 +168,19 @@ export class AdminAuthService {
     }
 
     /** Resolves a session token to an active admin (role read fresh from DB). */
+    /** A new token for someone at work, so that only a long absence signs out. */
+    renew(token: string, admin: AdminSession): string | null {
+        const { iat = 0 } = jwt.decode(token) as jwt.JwtPayload;
+        return Date.now() - iat * 1000 > RENEW_AFTER_MS
+            ? this.issueToken(admin)
+            : null;
+    }
+
+    private issueToken({ id, role }: Pick<AdminSession, 'id' | 'role'>) {
+        const payload: AdminJwtPayload = { sub: id, kind: 'admin', role };
+        return jwt.sign(payload, this.secret, { expiresIn: SESSION_TTL });
+    }
+
     async authenticate(token: string): Promise<AdminSession> {
         let decoded: unknown;
         try {

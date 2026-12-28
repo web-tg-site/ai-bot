@@ -80,6 +80,42 @@ describe('AdminAuthService', () => {
         ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
+    it('signs out only after three weeks without a visit', async () => {
+        const DAY = 24 * 60 * 60 * 1000;
+        const ctx = setup();
+        const { challengeId } = await ctx.service.startLogin(
+            ctx.admin.email,
+            '5.5.5.5',
+        );
+        const { accessToken: first, admin } = await ctx.service.verifyCode(
+            challengeId,
+            ctx.code(),
+        );
+        expect(ctx.service.renew(first, admin)).toBeNull();
+        const start = Date.now();
+        const clock = jest.spyOn(Date, 'now').mockReturnValue(start + 20 * DAY);
+        try {
+            const second = ctx.service.renew(first, admin) ?? '';
+            clock.mockReturnValue(start + 40 * DAY);
+            await expect(
+                ctx.service.authenticate(second),
+            ).resolves.toBeDefined();
+            await expect(ctx.service.authenticate(first)).rejects.toMatchObject(
+                {
+                    status: 401,
+                },
+            );
+            clock.mockReturnValue(start + 42 * DAY);
+            await expect(
+                ctx.service.authenticate(second),
+            ).rejects.toMatchObject({
+                status: 401,
+            });
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
     it('does not reveal unknown emails and sends nothing to them', async () => {
         const ctx = setup();
         const { challengeId } = await ctx.service.startLogin(

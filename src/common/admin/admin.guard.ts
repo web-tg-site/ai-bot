@@ -10,7 +10,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import type { AdminRole } from '@/generated/prisma/enums';
 import { AdminAuthService, type AdminSession } from './admin-auth.service';
 
@@ -78,6 +78,13 @@ export class AdminGuard implements CanActivate {
             throw new UnauthorizedException({ error: 'Нужно войти' });
         }
         request.admin = await this.auth.authenticate(token);
+        const renewed = this.auth.renew(token, request.admin);
+        if (renewed) {
+            context
+                .switchToHttp()
+                .getResponse<Response>()
+                .setHeader('x-endora-session', renewed);
+        }
 
         const roles = this.reflector.getAllAndOverride<AdminRole[]>(
             ADMIN_ROLES_KEY,
