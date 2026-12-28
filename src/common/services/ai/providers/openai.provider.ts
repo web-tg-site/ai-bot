@@ -9,6 +9,11 @@ import {
     AiToolId,
 } from '../types';
 import { getToolById } from '@/common/config/ai-tools.registry';
+import {
+    GPT_CHAT_MODEL,
+    gptChatCostUsd,
+    usdToTokens,
+} from '@/common/config/chat-pricing.config';
 import { extractVideoForGpt } from '@/common/utils/extract-video-for-gpt';
 import {
     isAudioMedia,
@@ -30,7 +35,7 @@ import {
 } from '@/common/services/bot/utils/image-references';
 import { OpenRouterProvider } from './openrouter.provider';
 
-const GPT_IMAGE_MODEL = 'gpt-image-1-mini';
+const GPT_IMAGE_MODEL = 'gpt-image-2.6-sunburst';
 const TRANSCRIBE_MODEL = 'gpt-4o-mini-transcribe';
 const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
 const PORTRAIT_ASPECT_RATIOS = new Set(['4:5', '3:4', '2:3', '9:16']);
@@ -136,11 +141,33 @@ export class OpenAiProvider {
         return textResult;
     }
 
-    private resolveGptModel(): {
-        model: string;
-        tokenCost: number;
-    } {
-        return { model: 'gpt-5.5', tokenCost: 8 };
+    private resolveGptModel(): { model: string } {
+        return { model: GPT_CHAT_MODEL };
+    }
+
+    /** Tokens for one reply, from what OpenAI billed for it. */
+    private gptReplyTokens(response: {
+        usage?: {
+            input_tokens?: number;
+            output_tokens?: number;
+            input_tokens_details?: { cached_tokens?: number } | null;
+        } | null;
+        output?: Array<{ type?: string }>;
+    }): number {
+        const output = response.output ?? [];
+        const usd = gptChatCostUsd({
+            inputTokens: response.usage?.input_tokens ?? 0,
+            cachedInputTokens:
+                response.usage?.input_tokens_details?.cached_tokens ?? 0,
+            outputTokens: response.usage?.output_tokens ?? 0,
+            webSearchCalls: output.filter(
+                (item) => item.type === 'web_search_call',
+            ).length,
+            imageGenerations: output.filter(
+                (item) => item.type === 'image_generation_call',
+            ).length,
+        });
+        return usdToTokens(usd);
     }
 
     private async chatUnified(
@@ -148,7 +175,7 @@ export class OpenAiProvider {
     ): Promise<AiGenerationResult> {
         const client = this.requireClient();
         const prompt = input.prompt ?? '';
-        const { model, tokenCost } = this.resolveGptModel();
+        const { model } = this.resolveGptModel();
 
         const messages: EasyMessage[] = [];
 
@@ -206,7 +233,7 @@ export class OpenAiProvider {
                 type: 'text',
                 text,
                 images: images.length ? images : undefined,
-                actualTokenCost: tokenCost,
+                actualTokenCost: this.gptReplyTokens(response),
             };
         } catch (error) {
             this.logger.error(
