@@ -97,7 +97,7 @@ export const AI_TOOLS_REGISTRY: AiToolConfig[] = [
         label: 'Seedream',
         category: 'image',
         provider: AiProviderId.OPENROUTER,
-        model: 'bytedance-seed/seedream-4.5',
+        model: 'bytedance-seed/seedream-5-5',
         baseTokenCost: 20,
         accepts: ['text', 'photo'],
         isAsync: false,

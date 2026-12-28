@@ -12,6 +12,10 @@ import {
     AiToolId,
 } from '../types';
 import { getToolById } from '@/common/config/ai-tools.registry';
+import {
+    claudeChatCostUsd,
+    usdToTokens,
+} from '@/common/config/chat-pricing.config';
 import { parseDataUrl } from '@/common/utils/parse-data-url';
 import { pcm16ToWav } from '@/common/utils/pcm16-to-wav';
 import {
@@ -503,8 +507,14 @@ export class OpenRouterProvider {
                 message: {
                     content?: string;
                     images?: Array<{ image_url?: { url?: string } }>;
+                    annotations?: Array<{ type?: string }>;
                 };
             }>;
+            usage?: {
+                prompt_tokens?: number;
+                completion_tokens?: number;
+                cost?: number;
+            };
         }>('/chat/completions', body);
 
         const message = response.choices[0]?.message;
@@ -512,8 +522,44 @@ export class OpenRouterProvider {
         return {
             type: 'text',
             text: message?.content ?? 'Пустой ответ от модели.',
-            actualTokenCost: tokenCost,
+            actualTokenCost: this.chatReplyTokens(response, tokenCost),
         };
+    }
+
+    /**
+     * Bill a chat reply by what OpenRouter charged (usage.cost, USD).
+     * Without it, estimate from tokens; the flat price is the last resort.
+     */
+    private chatReplyTokens(
+        response: {
+            choices: Array<{
+                message?: { annotations?: Array<{ type?: string }> };
+            }>;
+            usage?: {
+                prompt_tokens?: number;
+                completion_tokens?: number;
+                cost?: number;
+            };
+        },
+        fallbackTokens: number,
+    ): number {
+        const usage = response.usage;
+        if (typeof usage?.cost === 'number' && usage.cost > 0) {
+            return usdToTokens(usage.cost);
+        }
+        if (usage?.prompt_tokens || usage?.completion_tokens) {
+            const webSearchResults = (
+                response.choices[0]?.message?.annotations ?? []
+            ).filter((item) => item.type === 'url_citation').length;
+            return usdToTokens(
+                claudeChatCostUsd({
+                    inputTokens: usage.prompt_tokens ?? 0,
+                    outputTokens: usage.completion_tokens ?? 0,
+                    webSearchResults,
+                }),
+            );
+        }
+        return fallbackTokens;
     }
 
     private buildSystemPrompt(
