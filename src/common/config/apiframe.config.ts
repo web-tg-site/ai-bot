@@ -47,7 +47,11 @@ export const APIFRAME_SUNO_ACTIONS: readonly ApiframeAction[] = [
     'stems',
 ] as const;
 
-/** Token costs mapped from Apiframe credits (~3 tokens per credit). */
+/**
+ * Token costs from Apiframe credits ($0.01 each). Suno: 5 tokens per credit,
+ * so AI cost is 20% of the token price. Midjourney rates are unchanged until
+ * its credit cost is checked in the Apiframe dashboard.
+ */
 export function resolveApiframeActionTokenCost(action: ApiframeAction): number {
     switch (action) {
         case 'upsample':
@@ -60,9 +64,9 @@ export function resolveApiframeActionTokenCost(action: ApiframeAction): number {
         case 'extend':
         case 'cover':
         case 'add_vocals':
-            return 22;
+            return 55; // 11 credits
         case 'stems':
-            return 40;
+            return 100; // 20 credits
         default:
             return 30;
     }
@@ -71,7 +75,7 @@ export function resolveApiframeActionTokenCost(action: ApiframeAction): number {
 export function resolveApiframeGenerateTokenCost(
     tool: 'midjourney' | 'suno',
 ): number {
-    return tool === 'midjourney' ? 30 : 22;
+    return tool === 'midjourney' ? 30 : 55;
 }
 
 export function eligibleActionsForKind(
