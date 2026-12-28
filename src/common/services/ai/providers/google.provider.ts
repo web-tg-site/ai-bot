@@ -20,7 +20,7 @@ import {
 } from '../types';
 
 const NANO_MODEL = 'gemini-3.1-flash-image';
-const VEO_MODEL = 'veo-3.1-generate-001';
+const VEO_MODEL = 'veo-3.1-fast-generate-001';
 const VEO_ASPECT_RATIOS = new Set(['16:9', '9:16']);
 const VEO_DURATIONS = [4, 6, 8] as const;
 
