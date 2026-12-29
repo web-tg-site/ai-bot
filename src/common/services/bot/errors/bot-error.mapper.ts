@@ -641,8 +641,8 @@ function localizeActionableProviderDetail(
         /video|image|frame|photo|resolut|pixel|dimension/i.test(detail)
     ) {
         return ru
-            ? 'Разрешение медиа не подходит для этой модели. Загрузите другое фото или видео и попробуйте снова.'
-            : 'Media resolution is not accepted by this model. Upload a different photo or video and try again.';
+            ? 'Модель не приняла размер: разрешение в настройках или размер фото/видео. Выберите другое разрешение или загрузите другой файл и попробуйте снова.'
+            : 'The model did not accept the size: the resolution in settings or the photo/video size. Pick another resolution or upload a different file and try again.';
     }
 
     if (

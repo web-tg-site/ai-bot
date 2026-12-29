@@ -767,7 +767,9 @@ export class OpenRouterProvider {
             );
         }
 
-        if (input.quality) {
+        // Seedream has no quality setting; a saved «auto/high» from another
+        // model must not reach it.
+        if (input.quality && !model.startsWith('bytedance-seed/seedream')) {
             body.quality = input.quality;
         }
 
