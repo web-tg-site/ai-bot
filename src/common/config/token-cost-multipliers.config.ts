@@ -31,7 +31,6 @@ const IMAGE_TOOLS_WITH_RESOLUTION_COST: AiToolId[] = [
     AiToolId.GPT_IMAGES,
     AiToolId.FLUX,
     AiToolId.NANO_BANANA,
-    AiToolId.SEEDREAM,
 ];
 
 const IMAGE_TOOLS_WITH_QUALITY_COST: AiToolId[] = [

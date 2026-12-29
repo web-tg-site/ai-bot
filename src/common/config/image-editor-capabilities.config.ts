@@ -45,8 +45,11 @@ export const NANO_BANANA_MAX_REFERENCES = 14;
 
 export const MIDJOURNEY_MAX_REFERENCES = 10;
 
-/** Seedream 4.5 rejects 1K (below ~3.7M pixels); keep 2K/4K only. */
-export const SEEDREAM_RESOLUTIONS = ['2K', '4K'] as const;
+/**
+ * Seedream 5.5 has only 1K / 1.5K / 2K tiers (no 4K: the provider rejects it
+ * with a resolution error). Keep 2K, its best tier.
+ */
+export const SEEDREAM_RESOLUTIONS = ['2K'] as const;
 
 export const BFL_MAX_REFERENCES = 8;
 
