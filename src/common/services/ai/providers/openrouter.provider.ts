@@ -843,11 +843,9 @@ export class OpenRouterProvider {
         if (!model.startsWith('bytedance-seed/seedream')) {
             return resolution;
         }
-        // Seedream 4.5 needs >= ~3.7M pixels; OpenRouter maps 1K → 1024².
-        if (resolution === '1K' || resolution === '512') {
-            return '2K';
-        }
-        return resolution;
+        // Seedream 5.5 knows only 1K / 1.5K / 2K; 4K (kept in old saved
+        // settings) is refused as a resolution error. Always send 2K.
+        return '2K';
     }
 
     private async buildUserContent(
