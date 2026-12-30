@@ -475,3 +475,38 @@ model AgeConsent {
   @@index([createdAt])
   @@map("age_consents")
 }
+
+/// Site traffic of endora-ai.com per Moscow day: totals only, kept for good.
+model SiteTrafficDay {
+  /// YYYY-MM-DD, Moscow time.
+  day       String   @id
+  visitors  Int      @default(0)
+  visits    Int      @default(0)
+  pageViews Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@map("site_traffic_days")
+}
+
+/// Today's anonymous visitor keys: sha256(daily salt + IP + browser). Neither
+/// the IP nor the salt can be recovered; rows go away after two days.
+model SiteVisitor {
+  day        String
+  hash       String
+  lastSeenAt DateTime
+  pageViews  Int      @default(1)
+  /// The last page view started a new visit (internal to the counter).
+  newVisit   Boolean  @default(true)
+
+  @@id([day, hash])
+  @@map("site_visitors")
+}
+
+/// Random salt of one day. Deleted the next day, after which old keys can't be
+/// matched to anyone.
+model SiteSalt {
+  day  String @id
+  salt String
+
+  @@map("site_salts")
+}

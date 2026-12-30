@@ -4,6 +4,7 @@ import { PrismaService } from '@/common/services/prisma';
 import { Prisma } from '@/generated/prisma/client';
 import type { StatsRange } from '@/common/admin/admin-stats.service';
 import { CbrRatesService } from './cbr-rates.service';
+import { SiteTrafficService } from './site-traffic.service';
 
 const TZ = 'Europe/Moscow';
 const TZ_OFFSET_MS = 3 * 3_600_000;
@@ -32,6 +33,10 @@ export type HubDay = {
     paidRub: number;
     paidUsdt: number;
     paidStars: number;
+    /** endora-ai.com, people only; null before the counter started. */
+    visitors: number | null;
+    visits: number | null;
+    pageViews: number | null;
 };
 
 type ActiveSub = {
@@ -65,6 +70,22 @@ export function dayIncome(
     return Math.round(rub * 100);
 }
 
+/** Site numbers of a day: null before the first counted visit, else 0+. */
+export function siteDay(
+    day: string,
+    startedOn: string | null,
+    row?: { visitors: number; visits: number; pageViews: number },
+) {
+    if (!startedOn || day < startedOn) {
+        return { visitors: null, visits: null, pageViews: null };
+    }
+    return {
+        visitors: row?.visitors ?? 0,
+        visits: row?.visits ?? 0,
+        pageViews: row?.pageViews ?? 0,
+    };
+}
+
 /**
  * Business summary for SWAY Hub (crm.sway.ceo): daily totals only, nothing
  * that identifies a user. Failed generations are left out on purpose: the
@@ -77,6 +98,7 @@ export class HubStatsService {
         private readonly prisma: PrismaService,
         private readonly config: ConfigService,
         private readonly rates: CbrRatesService,
+        private readonly traffic: SiteTrafficService,
     ) {}
 
     private async excludedUserIds(): Promise<string[]> {
@@ -173,26 +195,27 @@ export class HubStatsService {
                 `to_char("${column}" AT TIME ZONE 'UTC' AT TIME ZONE '${TZ}', 'YYYY-MM-DD')`,
             );
         const notTeam = Prisma.sql`NOT ("userId" = ANY(${excluded}::text[]))`;
-        const [users, active, payments, firsts, jobs] = await Promise.all([
-            this.prisma.$queryRaw<Array<{ day: string; n: bigint }>>`
+        const [users, active, payments, firsts, jobs, site] = await Promise.all(
+            [
+                this.prisma.$queryRaw<Array<{ day: string; n: bigint }>>`
                 SELECT ${day('createdAt')} AS day, COUNT(*) AS n FROM users
                 WHERE "createdAt" >= ${start} AND "createdAt" < ${end}
                   AND NOT (id = ANY(${excluded}::text[]))
                 GROUP BY 1`,
-            this.prisma.$queryRaw<Array<{ day: string; n: bigint }>>`
+                this.prisma.$queryRaw<Array<{ day: string; n: bigint }>>`
                 SELECT ${day('createdAt')} AS day, COUNT(DISTINCT "userId") AS n
                 FROM ai_generation_jobs
                 WHERE "createdAt" >= ${start} AND "createdAt" < ${end} AND ${notTeam}
                 GROUP BY 1`,
-            this.prisma.$queryRaw<
-                Array<{
-                    day: string;
-                    n: bigint;
-                    rub: unknown;
-                    usd: unknown;
-                    stars: unknown;
-                }>
-            >`
+                this.prisma.$queryRaw<
+                    Array<{
+                        day: string;
+                        n: bigint;
+                        rub: unknown;
+                        usd: unknown;
+                        stars: unknown;
+                    }>
+                >`
                 SELECT ${day('paidAt')} AS day, COUNT(*) AS n,
                        COALESCE(SUM(NULLIF("amountRub", '')::numeric) FILTER (WHERE provider = 'ANTILOPAY'), 0) AS rub,
                        COALESCE(SUM(NULLIF("amountUsd", '')::numeric) FILTER (WHERE provider IN ('SHKEEPER', 'CRYPTO_PAY')), 0) AS usd,
@@ -200,23 +223,26 @@ export class HubStatsService {
                 FROM payments
                 WHERE status = 'PAID' AND "paidAt" >= ${start} AND "paidAt" < ${end} AND ${notTeam}
                 GROUP BY 1`,
-            this.prisma.$queryRaw<Array<{ day: string; n: bigint }>>`
+                this.prisma.$queryRaw<Array<{ day: string; n: bigint }>>`
                 SELECT ${day('paidAt')} AS day, COUNT(*) AS n FROM (
                     SELECT MIN("paidAt") AS "paidAt" FROM payments
                     WHERE status = 'PAID' AND ${notTeam} GROUP BY "userId"
                 ) AS first
                 WHERE "paidAt" >= ${start} AND "paidAt" < ${end}
                 GROUP BY 1`,
-            this.prisma.$queryRaw<
-                Array<{ day: string; n: bigint; tokens: unknown }>
-            >`
+                this.prisma.$queryRaw<
+                    Array<{ day: string; n: bigint; tokens: unknown }>
+                >`
                 SELECT ${day('createdAt')} AS day, COUNT(*) AS n,
                        COALESCE(SUM("tokenCost"), 0) AS tokens
                 FROM ai_generation_jobs
                 WHERE status = 'COMPLETED' AND "createdAt" >= ${start} AND "createdAt" < ${end}
                   AND ${notTeam}
                 GROUP BY 1`,
-        ]);
+                this.traffic.daily(range.from, range.to),
+            ],
+        );
+        const visits = new Map(site.rows.map((r) => [r.day, r]));
 
         const byDay = <T extends { day: string }>(rows: T[]) =>
             new Map(rows.map((r) => [r.day, r]));
@@ -270,6 +296,7 @@ export class HubStatsService {
                 paidRub: paid.rub,
                 paidUsdt: paid.usdt,
                 paidStars: paid.stars,
+                ...siteDay(key, site.startedOn, visits.get(key)),
             });
         }
         return days;

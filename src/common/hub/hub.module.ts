@@ -5,10 +5,12 @@ import { CbrRatesService } from './cbr-rates.service';
 import { HubController } from './hub.controller';
 import { HubGuard } from './hub.guard';
 import { HubStatsService } from './hub-stats.service';
+import { SiteTrafficController } from './site-traffic.controller';
+import { SiteTrafficService } from './site-traffic.service';
 
 @Module({
     imports: [ConfigModule, PrismaModule],
-    controllers: [HubController],
-    providers: [HubGuard, HubStatsService, CbrRatesService],
+    controllers: [HubController, SiteTrafficController],
+    providers: [HubGuard, HubStatsService, CbrRatesService, SiteTrafficService],
 })
 export class HubModule {}
