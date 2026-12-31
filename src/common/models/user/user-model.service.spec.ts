@@ -59,6 +59,7 @@ describe('paid subscription user locking', () => {
                 user.subscriptionEndsAt!,
                 SubscribePlan.MONTHLY,
             ),
+            extended: true,
         });
         expect(tx.user.findUniqueOrThrow).toHaveBeenCalledWith({
             where: { id: userId },

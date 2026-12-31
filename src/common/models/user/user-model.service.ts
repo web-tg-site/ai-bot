@@ -181,6 +181,19 @@ export class UserModelService {
         };
     }
 
+    /** Trials that end tomorrow. */
+    public async getTrialsEndingTomorrow(): Promise<{ telegramId: string }[]> {
+        const bounds = this.getDayBounds(1, 'future');
+        return this.prismaService.user.findMany({
+            where: {
+                subscribeType: SubscribeType.FREE,
+                isSubscriptionActive: true,
+                subscriptionEndsAt: { gte: bounds.start, lte: bounds.end },
+            },
+            select: { telegramId: true },
+        });
+    }
+
     public async processSubscriptionsEndingToday(): Promise<ProcessSubscriptionsEndingTodayResult> {
         const todayBounds = this.getDayBounds(0, 'future');
 
@@ -373,6 +386,7 @@ export class UserModelService {
             },
             data: {
                 tokenLeft: { decrement: amount },
+                lastSpentAt: new Date(),
             },
         });
 
@@ -456,7 +470,7 @@ export class UserModelService {
         userId: string,
         subscribeType: SubscribeType,
         subscribePlan: SubscribePlan,
-    ): Promise<{ subscriptionEndsAt: Date }> {
+    ): Promise<{ subscriptionEndsAt: Date; extended: boolean }> {
         return this.prismaService.$transaction((tx) =>
             this.activatePaidSubscriptionInTransaction(
                 tx,
@@ -472,7 +486,7 @@ export class UserModelService {
         userId: string,
         subscribeType: SubscribeType,
         subscribePlan: SubscribePlan,
-    ): Promise<{ subscriptionEndsAt: Date }> {
+    ): Promise<{ subscriptionEndsAt: Date; extended: boolean }> {
         // Different orders/providers lock different payments but extend the same subscription.
         // Lock the shared user before reading expiry so concurrent extensions cannot overwrite it.
         await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${userId} FOR UPDATE`;
@@ -514,7 +528,7 @@ export class UserModelService {
             data: schedule.map((grant) => ({ ...grant, userId })),
         });
 
-        return { subscriptionEndsAt };
+        return { subscriptionEndsAt, extended: !!hasActiveSubscription };
     }
 
     // Хелперы

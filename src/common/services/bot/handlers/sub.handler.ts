@@ -45,7 +45,10 @@ export const registerSubHandler = (
     bot: Telegraf,
     deps: Pick<
         BotHandlerDeps,
-        'userModelService' | 'telegramStarsService' | 'promoService'
+        | 'userModelService'
+        | 'telegramStarsService'
+        | 'promoService'
+        | 'notifyService'
     >,
 ) => {
     const { userModelService, telegramStarsService, promoService } = deps;
@@ -114,13 +117,20 @@ export const registerSubHandler = (
         try {
             const applied = await promoService.apply(text, user.id, user.id);
             setPendingPromo(ctx, false);
-            await ctx.reply(
-                i18n.promo.applied(appliedText(applied, langOf(i18n))),
-                // Tokens and a tariff can be spent at once.
+            const reply = i18n.promo.applied(
+                appliedText(applied, langOf(i18n)),
+            );
+            // Tokens and a tariff can be spent at once.
+            const keyboard =
                 isDiscount(applied.promo.kind) || applied.needsPlan
                     ? getChooseSubKeyboard(i18n)
-                    : getHomeKeyboardRegistered(i18n),
+                    : getHomeKeyboardRegistered(i18n);
+            const sent = await deps.notifyService.promoApplied(
+                ctx.from.id.toString(),
+                reply,
+                keyboard.reply_markup,
             );
+            if (!sent) await ctx.reply(reply, keyboard);
         } catch (error) {
             if (!(error instanceof PromoError)) throw error;
             await ctx.reply(

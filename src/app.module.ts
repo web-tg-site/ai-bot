@@ -33,6 +33,7 @@ import { WebsiteSupportController } from '@/common/controllers/website-support.c
 import { PromoModule } from '@/common/promo/promo.module';
 import { AgeCheckModule } from '@/common/age-check';
 import { PaymentCron } from '@/common/crons/payment';
+import { NotifyModule } from '@/common/notifications';
 
 @Module({
     imports: [
@@ -56,6 +57,7 @@ import { PaymentCron } from '@/common/crons/payment';
         PromoModule,
         AgeCheckModule,
         MailModule,
+        NotifyModule,
         SupportModule,
         AuthModule,
         MiniAppModule,
