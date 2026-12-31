@@ -1,6 +1,7 @@
 import {
     AI_JOB_CAPACITY_RETRY_DELAY_MS,
     AI_JOB_CAPACITY_RETRY_MAX,
+    AI_JOB_CAPACITY_RETRY_STALE_MS,
 } from '@/common/config/ai-job.config';
 
 const CAPACITY_ERROR_RE =
@@ -57,4 +58,12 @@ export function nextCapacityRetry(
         retryCount: retryCount + 1,
         retryAt: new Date(now + AI_JOB_CAPACITY_RETRY_DELAY_MS),
     };
+}
+
+/** Queued resubmit (no provider job yet) that waited too long to still send. */
+export function isCapacityRetryStale(
+    createdAt: Date,
+    now = Date.now(),
+): boolean {
+    return now - createdAt.getTime() >= AI_JOB_CAPACITY_RETRY_STALE_MS;
 }

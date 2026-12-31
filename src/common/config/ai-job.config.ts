@@ -17,3 +17,9 @@ export const AI_JOB_STALE_REMINDER_MS = 3 * 60 * 1000;
 export const AI_JOB_CAPACITY_RETRY_MAX = 3;
 
 export const AI_JOB_CAPACITY_RETRY_DELAY_MS = 60_000;
+
+/**
+ * A job still waiting for its first provider submit after this long is failed
+ * with a refund instead of submitted. A normal retry chain ends in ~4 minutes.
+ */
+export const AI_JOB_CAPACITY_RETRY_STALE_MS = 15 * 60 * 1000;
