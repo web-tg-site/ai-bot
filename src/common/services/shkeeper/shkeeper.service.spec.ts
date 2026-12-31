@@ -511,8 +511,14 @@ describe('ShkeeperService', () => {
         t.http.request.mockReturnValue(
             of({ data: providerInvoice('PARTIAL', '3') }),
         );
+        // New money arrived: the buyer is told to top up.
         expect(await t.service.reconcilePayment(ORDER)).toEqual({
             status: 'pending',
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+            partial: expect.objectContaining({
+                orderId: ORDER,
+                received: '3',
+            }),
         });
         expect(t.state()).toMatchObject({
             status: 'PENDING',
@@ -521,7 +527,10 @@ describe('ShkeeperService', () => {
         t.http.request.mockReturnValue(
             of({ data: providerInvoice('PARTIAL', '1') }),
         );
-        await t.service.reconcilePayment(ORDER);
+        // Nothing new: no second message.
+        expect(await t.service.reconcilePayment(ORDER)).toEqual({
+            status: 'pending',
+        });
         expect(t.state().shkeeperReceivedCrypto).toBe('3');
         expect(t.service.toCryptoInvoice(t.state()).expiresAt).toBeNull();
         expect(
@@ -562,8 +571,9 @@ describe('ShkeeperService', () => {
             },
         );
         t.http.request.mockReturnValue(of({ data: response }));
-        expect(await t.service.reconcilePayment(ORDER)).toEqual({
+        expect(await t.service.reconcilePayment(ORDER)).toMatchObject({
             status: 'pending',
+            partial: { received: '3' },
         });
         expect(t.state().shkeeperReceivedCrypto).toBe('3');
         expect(

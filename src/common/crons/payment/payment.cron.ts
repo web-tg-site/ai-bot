@@ -1,20 +1,18 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
-import { BotService } from '@/common/services/bot';
-import { UserModelService } from '@/common/models/user';
 import { ShkeeperService } from '@/common/services/shkeeper';
 import { AntilopayService } from '@/common/services/antilopay';
 import { UserMailService } from '@/common/mail/user-mail.service';
+import { UserBotNotifyService } from '@/common/notifications/user-bot-notify.service';
 import { notifyPaymentResults } from '@/common/services/payment/notify-payment-results';
 
 @Injectable()
 export class PaymentCron implements OnModuleInit {
     constructor(
+        private readonly notify: UserBotNotifyService,
         private readonly shkeeperService: ShkeeperService,
         private readonly antilopayService: AntilopayService,
-        private readonly botService: BotService,
-        private readonly userModelService: UserModelService,
         private readonly userMail: UserMailService,
         @InjectPinoLogger(PaymentCron.name)
         private readonly logger: PinoLogger,
@@ -40,12 +38,7 @@ export class PaymentCron implements OnModuleInit {
 
         try {
             const results = await this.shkeeperService.pollPendingPayments();
-            await notifyPaymentResults(
-                this.botService,
-                this.userModelService,
-                this.userMail,
-                results,
-            );
+            await notifyPaymentResults(this.notify, this.userMail, results);
         } catch (err) {
             this.logger.error(
                 `SHKeeper polling failed: ${err instanceof Error ? err.message : String(err)}`,
@@ -64,12 +57,7 @@ export class PaymentCron implements OnModuleInit {
 
         try {
             const results = await this.antilopayService.pollPendingPayments();
-            await notifyPaymentResults(
-                this.botService,
-                this.userModelService,
-                this.userMail,
-                results,
-            );
+            await notifyPaymentResults(this.notify, this.userMail, results);
         } catch (err) {
             this.logger.error(
                 `Antilopay polling failed: ${err instanceof Error ? err.message : String(err)}`,

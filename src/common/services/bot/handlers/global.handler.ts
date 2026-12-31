@@ -9,6 +9,7 @@ import { registerSubHandler } from './sub.handler';
 import { registerStarsPaymentHandler } from './stars-payment.handler';
 import { registerSettingsHandler } from './settings.handler';
 import { registerGptChatHandlers } from './gpt-chat.handler';
+import { registerNotifyHandler } from './notify.handler';
 
 import { BotHandlerDeps } from '../types/bot-handler-deps.type';
 
@@ -17,7 +18,7 @@ export type { BotHandlerDeps };
 export const registerGlobalHandler = (bot: Telegraf, deps: BotHandlerDeps) => {
     registerChatIdHandler(bot);
     registerStartHandler(bot, deps.userModelService);
-    registerTestSubHandler(bot, deps.userModelService);
+    registerTestSubHandler(bot, deps.userModelService, deps.notifyService);
     registerAiHandler(bot, deps);
     registerSupportHandler(bot, deps.userModelService, deps.supportService);
     registerSubHandler(bot, deps);
@@ -25,4 +26,5 @@ export const registerGlobalHandler = (bot: Telegraf, deps: BotHandlerDeps) => {
     registerAiToolHandlers(bot, deps);
     registerSettingsHandler(bot, deps.userModelService);
     registerGptChatHandlers(bot, deps);
+    registerNotifyHandler(bot, deps.notifyService);
 };

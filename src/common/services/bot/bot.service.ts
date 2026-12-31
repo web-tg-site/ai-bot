@@ -4,6 +4,9 @@ import {
     OnModuleDestroy,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ModuleRef } from '@nestjs/core';
+import type { UserBotNotifyService } from '@/common/notifications/user-bot-notify.service';
+import { USER_BOT_NOTIFY } from '@/common/notifications/token';
 import { Context, Telegraf, session } from 'telegraf';
 import { Redis } from '@telegraf/session/redis';
 import { ALLOWED_UPDATES } from './consts';
@@ -63,6 +66,7 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
         private readonly promoService: PromoService,
         private readonly supportService: SupportService,
         private readonly ageCheckService: AgeCheckService,
+        private readonly moduleRef: ModuleRef,
     ) {
         const token = this.configService.get<string>('TELEGRAM_BOT_TOKEN');
 
@@ -174,6 +178,15 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
         options?: ExtraReplyMessage,
     ) {
         return this.bot.telegram.sendMessage(chatId, message, options);
+    }
+
+    /** A local file or a Telegram file id, with any caption and markup. */
+    public async sendStoredPhoto(
+        chatId: string,
+        photo: string | { source: string },
+        options?: Parameters<Telegraf['telegram']['sendPhoto']>[2],
+    ) {
+        return this.bot.telegram.sendPhoto(chatId, photo, options);
     }
 
     public async sendDocumentBuffer(
@@ -343,6 +356,11 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
             promoService: this.promoService,
             supportService: this.supportService,
             ageCheckService: this.ageCheckService,
+            // By name: the notify service imports this one.
+            notifyService: this.moduleRef.get<UserBotNotifyService>(
+                USER_BOT_NOTIFY,
+                { strict: false },
+            ),
         });
     }
 }

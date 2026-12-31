@@ -17,7 +17,7 @@ import { PrismaService } from '@/common/services/prisma';
 import { AntilopayService } from '@/common/services/antilopay';
 import { TelegramStarsService } from '@/common/services/telegram-stars';
 import { UserMailService } from '@/common/mail/user-mail.service';
-import { BotService } from '@/common/services/bot';
+import { UserBotNotifyService } from '@/common/notifications/user-bot-notify.service';
 import { PromoService } from '@/common/promo/promo.service';
 import type { Payment } from '@/generated/prisma/client';
 
@@ -47,7 +47,7 @@ describe('SHKeeper payment HTTP contract', () => {
     const prisma = { payment: { findFirst: jest.fn(), findMany: jest.fn() } };
     const http = { request: jest.fn() };
     const users = { getUserByTelegramId: jest.fn() };
-    const bot = { sendMessage: jest.fn() };
+    const notify = { paymentResults: jest.fn() };
     let service: ShkeeperService;
     beforeAll(async () => {
         const module = await Test.createTestingModule({
@@ -75,7 +75,7 @@ describe('SHKeeper payment HTTP contract', () => {
                 { provide: HttpService, useValue: http },
                 { provide: PrismaService, useValue: prisma },
                 { provide: UserModelService, useValue: users },
-                { provide: BotService, useValue: bot },
+                { provide: UserBotNotifyService, useValue: notify },
                 { provide: UserMailService, useValue: { paid: jest.fn() } },
                 { provide: AntilopayService, useValue: {} },
                 { provide: TelegramStarsService, useValue: {} },
@@ -376,7 +376,9 @@ describe('SHKeeper payment HTTP contract', () => {
             }),
         );
         expect(transaction).toHaveBeenCalledTimes(1);
-        expect(bot.sendMessage).not.toHaveBeenCalled();
+        expect(notify.paymentResults).not.toHaveBeenCalledWith([
+            expect.objectContaining({ status: 'activated' }),
+        ]);
     });
     it('accepts the Endora namespace and rejects another project before provider lookup', async () => {
         const reconcile = jest
@@ -398,7 +400,9 @@ describe('SHKeeper payment HTTP contract', () => {
         await webhook(body, 'old-key').expect(200);
         await webhook(body).expect(200);
         expect(reconcile).toHaveBeenCalledTimes(2);
-        expect(bot.sendMessage).not.toHaveBeenCalled();
+        expect(notify.paymentResults).not.toHaveBeenCalledWith([
+            expect.objectContaining({ status: 'activated' }),
+        ]);
     });
     it('rejects invalid or stale webhook authentication before lookup', async () => {
         const reconcile = jest.spyOn(service, 'reconcilePayment');
