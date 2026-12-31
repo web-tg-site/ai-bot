@@ -13,10 +13,9 @@ import {
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import type { Request, Response } from 'express';
 import { AntilopayService, extractClientIp } from '@/common/services/antilopay';
-import { BotService } from '@/common/services/bot';
-import { UserModelService } from '@/common/models/user';
 import { PrismaService } from '@/common/services/prisma';
 import { UserMailService } from '@/common/mail/user-mail.service';
+import { UserBotNotifyService } from '@/common/notifications/user-bot-notify.service';
 import { notifyPaymentResults } from '@/common/services/payment/notify-payment-results';
 import { getI18nForUser } from '@/common/services/bot/i18n';
 import { PaymentProvider, PaymentStatus } from '@/generated/prisma/enums';
@@ -36,9 +35,8 @@ type ExpressRes = Response;
 @Controller()
 export class AntilopayController {
     constructor(
+        private readonly notify: UserBotNotifyService,
         private readonly antilopayService: AntilopayService,
-        private readonly botService: BotService,
-        private readonly userModelService: UserModelService,
         private readonly prismaService: PrismaService,
         private readonly userMail: UserMailService,
         @InjectPinoLogger(AntilopayController.name)
@@ -163,12 +161,9 @@ export class AntilopayController {
                         payload.original_amount ?? payload.amount ?? 0,
                     );
 
-                await notifyPaymentResults(
-                    this.botService,
-                    this.userModelService,
-                    this.userMail,
-                    [result],
-                );
+                await notifyPaymentResults(this.notify, this.userMail, [
+                    result,
+                ]);
                 return { ok: true };
             }
 
@@ -179,12 +174,9 @@ export class AntilopayController {
                 const result = await this.antilopayService.markPaymentExpired(
                     payload.order_id,
                 );
-                await notifyPaymentResults(
-                    this.botService,
-                    this.userModelService,
-                    this.userMail,
-                    [result],
-                );
+                await notifyPaymentResults(this.notify, this.userMail, [
+                    result,
+                ]);
             }
         } catch (err) {
             this.logger.error(

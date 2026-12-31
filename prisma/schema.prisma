@@ -178,6 +178,10 @@ model User {
   hasCompletedOnboarding Boolean @default(false)
   /// Auto-redirect to a similar-priced model on provider failure (image/video).
   autoModelFailover Boolean @default(true)
+  /// Pressed «Не присылать напоминания»: no trial and come-back reminders.
+  remindersOff Boolean @default(false)
+  /// Last successful token charge; the token balance check looks at it.
+  lastSpentAt DateTime?
 
   nextSubscription NextSubscriptionOfUser?
   aiGenerationJobs AiGenerationJob[]
@@ -475,4 +479,16 @@ model AgeConsent {
 
   @@index([createdAt])
   @@map("age_consents")
+}
+
+/// One row per system message sent to a user: the same event is never sent twice.
+model BotNotification {
+  id         String   @id @default(uuid())
+  telegramId String
+  kind       String
+  dedupeKey  String   @unique
+  createdAt  DateTime @default(now())
+
+  @@index([telegramId, createdAt])
+  @@map("bot_notifications")
 }

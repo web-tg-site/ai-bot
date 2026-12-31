@@ -6,9 +6,12 @@ import { BotHandlerDeps } from '../types/bot-handler-deps.type';
 
 export const registerStarsPaymentHandler = (
     bot: Telegraf,
-    deps: Pick<BotHandlerDeps, 'userModelService' | 'telegramStarsService'>,
+    deps: Pick<
+        BotHandlerDeps,
+        'userModelService' | 'telegramStarsService' | 'notifyService'
+    >,
 ) => {
-    const { userModelService, telegramStarsService } = deps;
+    const { userModelService, telegramStarsService, notifyService } = deps;
 
     bot.on('pre_checkout_query', async (ctx) => {
         const orderId = ctx.preCheckoutQuery.invoice_payload;
@@ -35,6 +38,9 @@ export const registerStarsPaymentHandler = (
         if (result.status !== 'activated') {
             return;
         }
+
+        // The usual payment message with its banner; plain text if it fails.
+        if (await notifyService.paid(result)) return;
 
         const user = await userModelService.getUserByTelegramId(
             result.telegramId,

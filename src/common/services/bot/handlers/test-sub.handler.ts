@@ -10,10 +10,12 @@ import { SubscribeType } from '@/generated/prisma/enums';
 import { TRIAL_TOKENS } from '@/common/config';
 import { getI18nForUser } from '../i18n';
 import { registerLocalizedHears } from '../i18n/register-localized-hears';
+import type { UserBotNotifyService } from '@/common/notifications/user-bot-notify.service';
 
 export const registerTestSubHandler = (
     bot: Telegraf,
     userModelService: UserModelService,
+    notifyService: UserBotNotifyService,
 ) => {
     registerLocalizedHears(
         bot,
@@ -74,10 +76,16 @@ export const registerTestSubHandler = (
                 ctx.from.id.toString(),
             );
 
-            await ctx.reply(i18n.freeSub.activateText(getDateEndSub(7)), {
-                ...getSubActivateKeyboard(i18n),
-                parse_mode: 'HTML',
-            });
+            const keyboard = getSubActivateKeyboard(i18n);
+            const sent = await notifyService.trialActivated(
+                ctx.from.id.toString(),
+                keyboard.reply_markup,
+            );
+            if (!sent)
+                await ctx.reply(i18n.freeSub.activateText(getDateEndSub(7)), {
+                    ...keyboard,
+                    parse_mode: 'HTML',
+                });
         },
     );
 };

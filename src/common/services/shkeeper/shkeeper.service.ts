@@ -385,8 +385,30 @@ export class ShkeeperService {
                     shkeeperReceivedCrypto: receivedCrypto,
                 },
             });
-            if (!checked.paid) return { status: 'pending' as const };
-            const { subscriptionEndsAt } =
+            if (!checked.paid) {
+                // New money arrived but not enough: the buyer has to top up.
+                const grew =
+                    decimal(receivedCrypto) > 0n &&
+                    decimal(receivedCrypto) >
+                        decimal(current.shkeeperReceivedCrypto ?? '0');
+                return grew && current.shkeeperAmountCrypto
+                    ? {
+                          status: 'pending' as const,
+                          partial: {
+                              orderId,
+                              telegramId: current.user.telegramId,
+                              subscribeType: current.subscribeType,
+                              received: receivedCrypto,
+                              total: current.shkeeperAmountCrypto,
+                              network:
+                                  SHKEEPER_NETWORKS[
+                                      payment.shkeeperNetwork as ShkeeperNetwork
+                                  ].label,
+                          },
+                      }
+                    : { status: 'pending' as const };
+            }
+            const { subscriptionEndsAt, extended } =
                 await this.users.activatePaidSubscriptionInTransaction(
                     tx,
                     current.userId,
@@ -401,6 +423,7 @@ export class ShkeeperService {
                 subscribeType: current.subscribeType,
                 subscribePlan: current.subscribePlan,
                 subscriptionEndsAt,
+                extended,
             };
         });
     }

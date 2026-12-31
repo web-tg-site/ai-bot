@@ -11,18 +11,16 @@ import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 import { ShkeeperService } from '@/common/services/shkeeper';
 import { isShkeeperOrderId } from '@/common/services/shkeeper/shkeeper.validation';
-import { BotService } from '@/common/services/bot';
-import { UserModelService } from '@/common/models/user';
 import { UserMailService } from '@/common/mail/user-mail.service';
+import { UserBotNotifyService } from '@/common/notifications/user-bot-notify.service';
 import { notifyPaymentResults } from '@/common/services/payment/notify-payment-results';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 
 @Controller('api/payments/shkeeper')
 export class ShkeeperController {
     constructor(
+        private readonly notify: UserBotNotifyService,
         private readonly shkeeper: ShkeeperService,
-        private readonly bot: BotService,
-        private readonly users: UserModelService,
         private readonly userMail: UserMailService,
         @InjectPinoLogger(ShkeeperController.name)
         private readonly logger: PinoLogger,
@@ -47,9 +45,7 @@ export class ShkeeperController {
             payload.external_id,
         );
         try {
-            await notifyPaymentResults(this.bot, this.users, this.userMail, [
-                result,
-            ]);
+            await notifyPaymentResults(this.notify, this.userMail, [result]);
         } catch {
             // Activation has committed. A Telegram delivery failure must not request another activation.
             this.logger.warn(
