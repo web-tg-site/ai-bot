@@ -227,7 +227,7 @@ export class TelegramStarsService {
                 return { status: 'already_paid' as const };
             }
 
-            const { subscriptionEndsAt } =
+            const { subscriptionEndsAt, extended } =
                 await this.userModelService.activatePaidSubscriptionInTransaction(
                     tx,
                     payment.userId,
@@ -243,6 +243,7 @@ export class TelegramStarsService {
                 subscribeType: payment.subscribeType,
                 subscribePlan: payment.subscribePlan,
                 subscriptionEndsAt,
+                extended,
             };
         });
     }
