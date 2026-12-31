@@ -20,6 +20,7 @@ import {
     SubscribeType,
 } from '@/generated/prisma/enums';
 import { SUB_PLAN_TO_COST } from '@/common/services/bot/records';
+import { PAID_TYPES } from '@/common/tariffs/tariff-config';
 import type { ProcessInvoicePaidResult } from '@/common/services/payment/payment.types';
 import {
     decimal,
@@ -177,11 +178,7 @@ export class ShkeeperService {
         promo?: { id: string; usdt: number };
     }): Promise<CryptoInvoice> {
         if (
-            !new Set<SubscribeType>([
-                SubscribeType.LITE,
-                SubscribeType.PRO,
-                SubscribeType.BUSINESS,
-            ]).has(params.subscribeType) ||
+            !new Set<SubscribeType>(PAID_TYPES).has(params.subscribeType) ||
             !Object.hasOwn(SUB_PLAN_TO_COST, params.subscribePlan) ||
             !isShkeeperNetwork(params.network)
         ) {

@@ -26,7 +26,7 @@ import {
 import type { Request } from 'express';
 import { PrismaService } from '@/common/services/prisma';
 import { AI_TOOLS_REGISTRY } from '@/common/config/ai-tools.registry';
-import { currentTariffs } from '@/common/tariffs/tariff-config';
+import { currentTariffs, PAID_TYPES } from '@/common/tariffs/tariff-config';
 import { UserModelService } from '@/common/models/user';
 import { Prisma } from '@/generated/prisma/client';
 import {
@@ -78,12 +78,6 @@ class TokensDto {
     @MaxLength(500)
     comment!: string;
 }
-
-const PAID_TYPES = [
-    SubscribeType.LITE,
-    SubscribeType.PRO,
-    SubscribeType.BUSINESS,
-] as const;
 
 class SubscriptionDto {
     @IsIn(PAID_TYPES)

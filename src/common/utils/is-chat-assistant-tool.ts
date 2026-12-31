@@ -2,6 +2,7 @@ import { AiToolId } from '@/common/services/ai/types';
 
 export const CHAT_ASSISTANT_TOOLS = [
     AiToolId.GPT,
+    AiToolId.GPT_LITE,
     AiToolId.CLAUDE_SONNET,
 ] as const;
 

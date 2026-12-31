@@ -1,5 +1,6 @@
 export enum AiToolId {
     GPT = 'gpt',
+    GPT_LITE = 'gpt_lite',
     CLAUDE_SONNET = 'claude_sonnet',
     GPT_IMAGES = 'gpt_images',
     FLUX = 'flux',

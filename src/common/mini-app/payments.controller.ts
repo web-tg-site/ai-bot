@@ -20,7 +20,10 @@ import { TelegramStarsService } from '@/common/services/telegram-stars';
 import { SUB_PLAN_TO_COST } from '@/common/services/bot/records';
 import { PromoService } from '@/common/promo/promo.service';
 import { quote } from '@/common/promo/promo-price';
-import type { PaidType } from '@/common/tariffs/tariff-config';
+import {
+    PAID_TYPES as TARIFF_PAID_TYPES,
+    type PaidType,
+} from '@/common/tariffs/tariff-config';
 import { getI18nForUser } from '@/common/services/bot/i18n';
 import { toUserFacingError } from '@/common/services/bot/errors/bot-error.mapper';
 import {
@@ -30,11 +33,7 @@ import {
     SubscribeType,
 } from '@/generated/prisma/enums';
 
-const PAID_TYPES = new Set<SubscribeType>([
-    SubscribeType.LITE,
-    SubscribeType.PRO,
-    SubscribeType.BUSINESS,
-]);
+const PAID_TYPES = new Set<SubscribeType>(TARIFF_PAID_TYPES);
 
 class CreatePaymentDto {
     @IsEnum(SubscribeType)

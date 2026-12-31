@@ -10,6 +10,7 @@ const TELEGRAM_CAPTION_MAX_LENGTH = 1024;
 /** Relative to `common/public/`. */
 export const AI_TOOL_PHOTO: Partial<Record<AiToolId, string>> = {
     [AiToolId.GPT]: 'ai/ChatGpt.png',
+    [AiToolId.GPT_LITE]: 'ai/ChatGpt.png',
     [AiToolId.CLAUDE_SONNET]: 'ai/Claude.png',
     [AiToolId.GPT_IMAGES]: 'ai/Sora.png',
     [AiToolId.FLUX]: 'ai/Flux.png',

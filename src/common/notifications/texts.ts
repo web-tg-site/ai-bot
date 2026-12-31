@@ -376,7 +376,7 @@ export const trialLapsedText = (lang: Lang, days: 2 | 7) => {
             : lines(
                   '<b>Endora plans</b>',
                   '',
-                  'LITE, PRO and BUSINESS differ in the number of tokens per month. All models are available on any plan.',
+                  'START, LITE, PRO and BUSINESS differ in the number of tokens per month. All models are available on any plan.',
                   '',
                   'A plan can be paid for 1, 3, 6 or 12 months via SBP, Telegram Stars or USDT.',
               );
@@ -391,7 +391,7 @@ export const trialLapsedText = (lang: Lang, days: 2 | 7) => {
         : lines(
               '<b>Тарифы Endora</b>',
               '',
-              'LITE, PRO и BUSINESS отличаются количеством токенов в месяц. Все модели доступны на любом тарифе.',
+              'START, LITE, PRO и BUSINESS отличаются количеством токенов в месяц. Все модели доступны на любом тарифе.',
               '',
               'Тариф можно оплатить на 1, 3, 6 или 12 месяцев через СБП, Telegram Stars или USDT.',
           );

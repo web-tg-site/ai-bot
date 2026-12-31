@@ -44,6 +44,18 @@ export const AI_TOOLS_REGISTRY: AiToolConfig[] = [
         instruction: 'Отправьте текст, фото, файл или видео.',
     },
     {
+        // Cheap everyday chat (Maksim, 2026-12-31): ~20× cheaper than GPT,
+        // so a message usually costs the 1-token minimum.
+        id: AiToolId.GPT_LITE,
+        label: 'GPT Lite',
+        category: 'text',
+        provider: AiProviderId.OPENAI,
+        baseTokenCost: 1,
+        accepts: ['text', 'photo', 'document', 'voice', 'audio'],
+        isAsync: false,
+        instruction: 'Отправьте текст, фото или файл.',
+    },
+    {
         id: AiToolId.CLAUDE_SONNET,
         label: 'Claude Sonnet',
         category: 'text',
@@ -291,7 +303,9 @@ export const getToolById = (id: AiToolId): AiToolConfig | undefined =>
     AI_TOOLS_REGISTRY.find((t) => t.id === id);
 
 export const isAgeRestrictedTool = (id: AiToolId | string): boolean =>
-    AI_TOOLS_REGISTRY.some((tool) => tool.id === id && tool.ageRestricted);
+    AI_TOOLS_REGISTRY.some(
+        (tool) => (tool.id as string) === id && tool.ageRestricted,
+    );
 
 export const getToolByLabel = (label: string): AiToolConfig | undefined => {
     for (const tool of AI_TOOLS_REGISTRY) {

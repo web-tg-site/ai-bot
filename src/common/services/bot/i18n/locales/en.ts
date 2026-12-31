@@ -281,6 +281,8 @@ Choose a subscription period below:`,
 
 Now choose a plan based on how intensively you use the platform.
 
+🌱 START — to try every AI model for a small price
+
 ⚡ LITE — for everyday tasks and getting started
 
 🚀 PRO — for regular work with AI tools
@@ -413,6 +415,7 @@ Or write to us: ${SUPPORT_EMAIL}`,
         ),
         subTypeToText: {
             FREE: 'Free',
+            START: '🌱 START',
             LITE: '⚡ LITE',
             PRO: '🚀 PRO',
             BUSINESS: '👑 BUSINESS',
@@ -431,6 +434,7 @@ Or write to us: ${SUPPORT_EMAIL}`,
     tools: {
         labels: {
             [AiToolId.GPT]: 'GPT',
+            [AiToolId.GPT_LITE]: 'GPT Lite',
             [AiToolId.CLAUDE_SONNET]: 'Claude Sonnet',
             [AiToolId.GPT_IMAGES]: 'Sora',
             [AiToolId.FLUX]: 'Flux',
@@ -453,6 +457,7 @@ Or write to us: ${SUPPORT_EMAIL}`,
         },
         instructions: {
             [AiToolId.GPT]: 'Send text, a photo, file, or video.',
+            [AiToolId.GPT_LITE]: 'Send text, a photo, or a file.',
             [AiToolId.CLAUDE_SONNET]: 'Send text, a photo, or a file.',
             [AiToolId.GPT_IMAGES]:
                 "Describe the task and optionally add references (up to 10 images). The more precisely you specify each image's role, the more predictable the result.",

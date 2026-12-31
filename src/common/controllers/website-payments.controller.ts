@@ -33,7 +33,7 @@ import {
 } from '@/common/promo/promo-price';
 import { PromoError } from '@/common/promo/promo-text';
 import { PromoService } from '@/common/promo/promo.service';
-import type { PaidType } from '@/common/tariffs/tariff-config';
+import { PAID_TYPES, type PaidType } from '@/common/tariffs/tariff-config';
 import { PrismaService } from '@/common/services/prisma';
 import {
     ShkeeperService,
@@ -43,7 +43,6 @@ import {
     PaymentProvider,
     PaymentStatus,
     SubscribePlan,
-    SubscribeType,
 } from '@/generated/prisma/enums';
 
 class WebsiteCheckoutDto {
@@ -51,7 +50,7 @@ class WebsiteCheckoutDto {
     @Matches(/^@?[a-zA-Z0-9_]{1,32}$/)
     username!: string;
 
-    @IsIn([SubscribeType.LITE, SubscribeType.PRO, SubscribeType.BUSINESS])
+    @IsIn([...PAID_TYPES])
     subscribeType!: PaidType;
 
     @IsEnum(SubscribePlan)

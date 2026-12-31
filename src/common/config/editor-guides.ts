@@ -47,6 +47,15 @@ Combine them into one image.
 That is how Endora knows which material to use.`;
 
 const RU: Partial<Record<AiToolId, string>> = {
+    [AiToolId.GPT_LITE]: `⚡ GPT Lite
+Быстрый и экономный GPT для повседневных вопросов. Одно сообщение обычно стоит 1 токен, поэтому можно общаться почти без ограничений.
+• ✍️ Тексты, посты, письма и идеи
+• 💡 Объяснит сложное простыми словами
+• 📄 Разберёт документ или код
+• 📷 Посмотрит на фото
+• 🔎 Найдёт свежую информацию в интернете
+
+Картинки рисуют GPT и Sora, сложные задачи лучше решать в GPT или Claude.`,
     [AiToolId.GPT]: `🤖 ChatGPT
 Умный помощник в чате: отвечает на вопросы, помогает с текстами и создаёт изображения.
 • ✍️ Напиши текст, пост, письмо или сценарий — поможет создать или улучшить
@@ -383,6 +392,15 @@ const RU: Partial<Record<AiToolId, string>> = {
 };
 
 const EN: Partial<Record<AiToolId, string>> = {
+    [AiToolId.GPT_LITE]: `⚡ GPT Lite
+A fast, low-cost GPT for everyday questions. A message usually costs 1 token, so you can chat almost without limits.
+- ✍️ Texts, posts, emails and ideas
+- 💡 Explains complex things simply
+- 📄 Reads documents and code
+- 📷 Looks at photos
+- 🔎 Searches the web for fresh info
+
+For pictures use GPT or Sora; for hard tasks, GPT or Claude.`,
     [AiToolId.GPT]: `🤖 GPT
 A smart chat assistant — answers questions and helps with any task.
 

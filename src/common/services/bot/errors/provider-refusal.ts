@@ -38,6 +38,7 @@ export type RefusalReason =
 /** Names users see in the app; the reseller behind a tool is never named. */
 const TOOL_NAMES: Partial<Record<AiToolId, string>> = {
     [AiToolId.GPT]: 'GPT',
+    [AiToolId.GPT_LITE]: 'GPT Lite',
     [AiToolId.CLAUDE_SONNET]: 'Claude',
     [AiToolId.GPT_IMAGES]: 'Sora',
     [AiToolId.FLUX]: 'Flux',

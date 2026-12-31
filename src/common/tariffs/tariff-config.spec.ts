@@ -61,6 +61,28 @@ describe('tariff config', () => {
         expect(() => parseTariffConfig(config)).toThrow(message);
     });
 
+    it('keeps AI spend of START within 20% and LITE cheaper per token', () => {
+        const start = DEFAULT_TARIFFS.tariffs.START.prices;
+        const lite = DEFAULT_TARIFFS.tariffs.LITE.prices;
+        for (const plan of PLANS) {
+            // A token may cover $0.002 of provider cost.
+            expect(
+                (start[plan].credits * 0.002) / start[plan].usdt,
+            ).toBeLessThanOrEqual(0.2);
+            expect(start[plan].rub / start[plan].credits).toBeGreaterThan(
+                lite[plan].rub / lite[plan].credits,
+            );
+        }
+    });
+
+    it('fills START from defaults in a config saved before it existed', () => {
+        const old = copy() as unknown as { tariffs: Record<string, unknown> };
+        delete old.tariffs.START;
+        expect(parseTariffConfig(old).tariffs.START).toEqual(
+            DEFAULT_TARIFFS.tariffs.START,
+        );
+    });
+
     it('rejects junk and drops unknown keys', () => {
         expect(() => parseTariffConfig(null)).toThrow();
         expect(parseTariffConfig({ ...copy(), extra: 1 })).toEqual(

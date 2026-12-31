@@ -11,6 +11,7 @@ import {
 import { getToolById } from '@/common/config/ai-tools.registry';
 import {
     GPT_CHAT_MODEL,
+    GPT_LITE_CHAT_MODEL,
     gptChatCostUsd,
     usdToTokens,
 } from '@/common/config/chat-pricing.config';
@@ -94,7 +95,9 @@ export class OpenAiProvider {
 
         switch (toolId) {
             case AiToolId.GPT:
-                return this.chatGpt(input);
+                return this.chatGpt(input, GPT_CHAT_MODEL);
+            case AiToolId.GPT_LITE:
+                return this.chatGpt(input, GPT_LITE_CHAT_MODEL);
             case AiToolId.GPT_IMAGES:
                 return this.generateImage(input);
             default:
@@ -106,9 +109,10 @@ export class OpenAiProvider {
 
     private async chatGpt(
         input: AiGenerationInput,
+        model: string,
     ): Promise<AiGenerationResult> {
         const replyMode = input.gptReplyMode ?? 'text';
-        const textResult = await this.chatUnified(input);
+        const textResult = await this.chatUnified(input, model);
 
         if (replyMode === 'audio') {
             const speech = await this.openRouterProvider.synthesizeGptSpeech(
@@ -141,41 +145,43 @@ export class OpenAiProvider {
         return textResult;
     }
 
-    private resolveGptModel(): { model: string } {
-        return { model: GPT_CHAT_MODEL };
-    }
-
     /** Tokens for one reply, from what OpenAI billed for it. */
-    private gptReplyTokens(response: {
-        usage?: {
-            input_tokens?: number;
-            output_tokens?: number;
-            input_tokens_details?: { cached_tokens?: number } | null;
-        } | null;
-        output?: Array<{ type?: string }>;
-    }): number {
+    private gptReplyTokens(
+        model: string,
+        response: {
+            usage?: {
+                input_tokens?: number;
+                output_tokens?: number;
+                input_tokens_details?: { cached_tokens?: number } | null;
+            } | null;
+            output?: Array<{ type?: string }>;
+        },
+    ): number {
         const output = response.output ?? [];
-        const usd = gptChatCostUsd({
-            inputTokens: response.usage?.input_tokens ?? 0,
-            cachedInputTokens:
-                response.usage?.input_tokens_details?.cached_tokens ?? 0,
-            outputTokens: response.usage?.output_tokens ?? 0,
-            webSearchCalls: output.filter(
-                (item) => item.type === 'web_search_call',
-            ).length,
-            imageGenerations: output.filter(
-                (item) => item.type === 'image_generation_call',
-            ).length,
-        });
+        const usd = gptChatCostUsd(
+            {
+                inputTokens: response.usage?.input_tokens ?? 0,
+                cachedInputTokens:
+                    response.usage?.input_tokens_details?.cached_tokens ?? 0,
+                outputTokens: response.usage?.output_tokens ?? 0,
+                webSearchCalls: output.filter(
+                    (item) => item.type === 'web_search_call',
+                ).length,
+                imageGenerations: output.filter(
+                    (item) => item.type === 'image_generation_call',
+                ).length,
+            },
+            model,
+        );
         return usdToTokens(usd);
     }
 
     private async chatUnified(
         input: AiGenerationInput,
+        model: string,
     ): Promise<AiGenerationResult> {
         const client = this.requireClient();
         const prompt = input.prompt ?? '';
-        const { model } = this.resolveGptModel();
 
         const messages: EasyMessage[] = [];
 
@@ -210,9 +216,13 @@ export class OpenAiProvider {
             ),
         });
 
+        // GPT Lite answers in text only: pictures are drawn by GPT and Sora.
         const tools: Array<
             { type: 'web_search' } | { type: 'image_generation' }
-        > = [{ type: 'web_search' }, { type: 'image_generation' }];
+        > =
+            model === GPT_LITE_CHAT_MODEL
+                ? [{ type: 'web_search' }]
+                : [{ type: 'web_search' }, { type: 'image_generation' }];
 
         try {
             const response = await client.responses.create({
@@ -233,7 +243,7 @@ export class OpenAiProvider {
                 type: 'text',
                 text,
                 images: images.length ? images : undefined,
-                actualTokenCost: this.gptReplyTokens(response),
+                actualTokenCost: this.gptReplyTokens(model, response),
             };
         } catch (error) {
             this.logger.error(

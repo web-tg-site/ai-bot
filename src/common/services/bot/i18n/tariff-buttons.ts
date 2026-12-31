@@ -24,7 +24,7 @@ export type TariffButton =
 
 const LANGS = ['ru', 'en'] as const;
 const TARIFF_TEXT =
-    /^(?:LITE|PRO|BUSINESS) (?:[\d ]+ ₽ \| [\d .]+ USDT \| )?[\d ]+ ⭐$/;
+    /^(?:START|LITE|PRO|BUSINESS) (?:[\d ]+ ₽ \| [\d .]+ USDT \| )?[\d ]+ ⭐$/;
 const STARS_TEXT = /^Stars [\d ]+ ⭐(?: · .+)?$/;
 
 export function tariffButtonLabel(

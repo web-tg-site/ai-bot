@@ -1,5 +1,6 @@
 import {
     claudeChatCostUsd,
+    GPT_LITE_CHAT_MODEL,
     gptChatCostUsd,
     usdToTokens,
 } from './chat-pricing.config';
@@ -26,6 +27,21 @@ describe('chat pricing', () => {
         // 20k*$2 + 10k*$0.1 + 1k*$10 per 1M, + $0.01 search
         expect(usd).toBeCloseTo(0.04 + 0.001 + 0.01 + 0.01, 6);
         expect(usdToTokens(usd)).toBe(31);
+    });
+
+    it('bills an everyday GPT Lite message at the 1-token minimum', () => {
+        const usage = {
+            inputTokens: 3_000,
+            cachedInputTokens: 0,
+            outputTokens: 600,
+            webSearchCalls: 0,
+            imageGenerations: 0,
+        };
+        const lite = gptChatCostUsd(usage, GPT_LITE_CHAT_MODEL);
+        // 3k*$0.10 + 600*$0.50 per 1M
+        expect(lite).toBeCloseTo(0.0006, 6);
+        expect(usdToTokens(lite)).toBe(1);
+        expect(usdToTokens(gptChatCostUsd(usage))).toBe(6);
     });
 
     it('uses the long-context rate above 272k input tokens', () => {
