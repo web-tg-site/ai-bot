@@ -40,6 +40,7 @@ import { ModelFailoverService } from '../failover/model-failover.service';
 import { Markup } from 'telegraf';
 import { isFailoverEligibleTool } from '../failover/model-failover.helpers';
 import {
+    isCapacityRetryStale,
     isSilentProviderResubmitError,
     nextCapacityRetry,
 } from './provider-capacity-retry';
@@ -133,10 +134,6 @@ export class AiJobCron {
                     break;
                 }
 
-                if (!job.providerJobId) {
-                    continue;
-                }
-
                 if (
                     this.deliveringJobIds.has(job.id) ||
                     this.fallbackJobIds.has(job.id) ||
@@ -161,6 +158,19 @@ export class AiJobCron {
         }
 
         if (!job.providerJobId || retryAtMs > 0) {
+            // A queued resubmit that sat too long (e.g. it was stuck before a
+            // deploy) is dropped with a refund: a video hours late is not
+            // what the user is waiting for, and they would pay for it.
+            if (!job.providerJobId && isCapacityRetryStale(job.createdAt)) {
+                const i18n = getI18n(job.user.language);
+                await this.failJob(
+                    botService,
+                    job,
+                    i18n.aiResult.errorByCode[11] ??
+                        i18n.aiResult.errorByCode[1],
+                );
+                return;
+            }
             await this.retryCapacityJob(botService, job);
             return;
         }

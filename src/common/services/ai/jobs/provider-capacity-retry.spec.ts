@@ -1,8 +1,10 @@
 import {
     AI_JOB_CAPACITY_RETRY_DELAY_MS,
     AI_JOB_CAPACITY_RETRY_MAX,
+    AI_JOB_CAPACITY_RETRY_STALE_MS,
 } from '@/common/config/ai-job.config';
 import {
+    isCapacityRetryStale,
     isProviderCapacityError,
     isSilentProviderResubmitError,
     isVeoTransientFilterError,
@@ -78,5 +80,24 @@ describe('nextCapacityRetry', () => {
         expect(nextCapacityRetry(AI_JOB_CAPACITY_RETRY_MAX, now)).toEqual({
             action: 'give_up',
         });
+    });
+});
+
+describe('isCapacityRetryStale', () => {
+    const now = Date.parse('2026-12-31T10:00:00Z');
+
+    it('keeps a fresh queued retry', () => {
+        expect(isCapacityRetryStale(new Date(now - 4 * 60 * 1000), now)).toBe(
+            false,
+        );
+    });
+
+    it('drops a retry queued longer than the limit', () => {
+        expect(
+            isCapacityRetryStale(
+                new Date(now - AI_JOB_CAPACITY_RETRY_STALE_MS),
+                now,
+            ),
+        ).toBe(true);
     });
 });
