@@ -8,7 +8,7 @@ import { CbrRatesService } from './cbr-rates.service';
 const TZ = 'Europe/Moscow';
 const TZ_OFFSET_MS = 3 * 3_600_000;
 const DAY_MS = 86_400_000;
-const PAID_TYPES = ['LITE', 'PRO', 'BUSINESS'] as const;
+const PAID_TYPES = ['START', 'LITE', 'PRO', 'BUSINESS'] as const;
 
 const num = (value: unknown): number => {
     const n = Number(value ?? 0);
@@ -139,7 +139,7 @@ export class HubStatsService {
         };
     }
 
-    /** LITE/PRO/BUSINESS running now, with the last payment and gift dates. */
+    /** START/LITE/PRO/BUSINESS running now, with the last payment and gift dates. */
     private activeSubs(excluded: string[]) {
         return this.prisma.$queryRaw<ActiveSub[]>`
             SELECT u."subscribeType"::text AS type,
@@ -157,7 +157,7 @@ export class HubStatsService {
             FROM users u
             WHERE u."isSubscriptionActive" = true
               AND u."subscriptionEndsAt" > now()
-              AND u."subscribeType"::text IN ('LITE', 'PRO', 'BUSINESS')
+              AND u."subscribeType"::text IN ('START', 'LITE', 'PRO', 'BUSINESS')
               AND NOT (u.id = ANY(${excluded}::text[]))
         `;
     }

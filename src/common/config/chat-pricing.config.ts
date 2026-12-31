@@ -11,11 +11,24 @@ export const TOKENS_PER_USD = 500;
 export const MIN_CHAT_TOKENS = 1;
 
 export const GPT_CHAT_MODEL = 'gpt-6.2-sol';
+/** «GPT Lite»: the cheap everyday chat model. */
+export const GPT_LITE_CHAT_MODEL = 'gpt-6-luna';
 
-/** OpenAI list prices for gpt-6.2-sol, USD per 1M tokens (Dec 2026). */
+type GptRates = { input: number; cachedInput: number; output: number };
+
+/** OpenAI list prices, USD per 1M tokens (developers.openai.com, Dec 2026). */
+const GPT_MODEL_PRICES: Record<string, { short: GptRates; long: GptRates }> = {
+    [GPT_CHAT_MODEL]: {
+        short: { input: 2, cachedInput: 0.1, output: 10 },
+        long: { input: 4, cachedInput: 0.2, output: 15 },
+    },
+    [GPT_LITE_CHAT_MODEL]: {
+        short: { input: 0.1, cachedInput: 0.01, output: 0.5 },
+        long: { input: 0.2, cachedInput: 0.02, output: 0.75 },
+    },
+};
+
 const GPT_PRICES = {
-    short: { input: 2, cachedInput: 0.1, output: 10 },
-    long: { input: 4, cachedInput: 0.2, output: 15 },
     /** Above this many input tokens the long rate applies to the whole call. */
     longContextFrom: 272_000,
     webSearchCall: 0.01,
@@ -31,17 +44,21 @@ export function usdToTokens(usd: number, minimum = MIN_CHAT_TOKENS): number {
     return Math.max(minimum, Math.ceil(usd * TOKENS_PER_USD));
 }
 
-export function gptChatCostUsd(usage: {
-    inputTokens: number;
-    cachedInputTokens: number;
-    outputTokens: number;
-    webSearchCalls: number;
-    imageGenerations: number;
-}): number {
+export function gptChatCostUsd(
+    usage: {
+        inputTokens: number;
+        cachedInputTokens: number;
+        outputTokens: number;
+        webSearchCalls: number;
+        imageGenerations: number;
+    },
+    model: string = GPT_CHAT_MODEL,
+): number {
+    const prices = GPT_MODEL_PRICES[model] ?? GPT_MODEL_PRICES[GPT_CHAT_MODEL];
     const rate =
         usage.inputTokens > GPT_PRICES.longContextFrom
-            ? GPT_PRICES.long
-            : GPT_PRICES.short;
+            ? prices.long
+            : prices.short;
     const cached = Math.min(usage.cachedInputTokens, usage.inputTokens);
     const fresh = usage.inputTokens - cached;
     return (

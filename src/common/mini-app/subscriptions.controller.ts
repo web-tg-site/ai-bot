@@ -10,7 +10,7 @@ import { CurrentUser, TelegramJwtGuard } from '@/common/auth';
 import type { CurrentUserPayload } from '@/common/auth';
 import { UserModelService } from '@/common/models/user';
 import { TRIAL_TOKENS } from '@/common/config';
-import { currentTariffs } from '@/common/tariffs/tariff-config';
+import { currentTariffs, PAID_TYPES } from '@/common/tariffs/tariff-config';
 import { SUB_PLAN_TO_COST } from '@/common/services/bot/records';
 import { getDateEndSubToDb } from '@/common/services/bot/utils';
 import { SubscribePlan, SubscribeType } from '@/generated/prisma/enums';
@@ -22,11 +22,7 @@ export class SubscriptionsController {
 
     @Get('plans')
     getPlans() {
-        const paidTypes = [
-            SubscribeType.LITE,
-            SubscribeType.PRO,
-            SubscribeType.BUSINESS,
-        ] as const;
+        const paidTypes = PAID_TYPES;
 
         const plans = Object.values(SubscribePlan).map((plan) => ({
             plan,

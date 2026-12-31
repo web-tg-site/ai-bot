@@ -1,6 +1,7 @@
 import { SubscribePlan, SubscribeType } from '@/generated/prisma/enums';
 
 export const PAID_TYPES = [
+    SubscribeType.START,
     SubscribeType.LITE,
     SubscribeType.PRO,
     SubscribeType.BUSINESS,
@@ -45,6 +46,21 @@ const price = (rub: number, usdt: number, credits: number): TariffPrice => ({
 export const DEFAULT_TARIFFS: TariffConfig = {
     periods: { MONTHLY: 1, THREE_MONTHS: 3, SIX_MONTHS: 6, YEARLY: 12 },
     tariffs: {
+        // Entry tier (Maksim, 2026-12-31): a token costs a bit more than in
+        // LITE (≈0.88 ₽ vs 0.81 ₽), so AI spend stays ≈18% of the price and
+        // LITE stays the better deal.
+        START: {
+            description: {
+                ru: 'Чтобы попробовать все нейросети и общаться в лёгком GPT почти без ограничений.',
+                en: 'Try every AI model and chat with GPT Lite almost without limits.',
+            },
+            prices: {
+                MONTHLY: price(790, 10, 900),
+                THREE_MONTHS: price(2190, 27, 2494),
+                SIX_MONTHS: price(3990, 49, 4544),
+                YEARLY: price(6990, 87, 7961),
+            },
+        },
         LITE: {
             description: {
                 ru: 'Подходит для знакомства с платформой и регулярного использования.',
@@ -164,7 +180,10 @@ export function parseTariffConfig(input: unknown): TariffConfig {
 
     const tariffs = {} as TariffConfig['tariffs'];
     for (const type of PAID_TYPES) {
-        const raw = rawTariffs?.[type] as Loose;
+        // A tariff saved before it existed (START, 2026-12-31) starts
+        // from its defaults instead of breaking the whole config.
+        const raw = (rawTariffs?.[type] ??
+            DEFAULT_TARIFFS.tariffs[type]) as Loose;
         const rawDescription = raw?.description as Loose;
         const rawPrices = raw?.prices as Loose;
         const prices = {} as Record<SubscribePlan, TariffPrice>;

@@ -282,6 +282,8 @@ export const ru: I18nBundle = {
 
 Теперь выберите подходящий тариф в зависимости от интенсивности использования платформы.
 
+🌱 START — чтобы попробовать все нейросети за небольшие деньги
+
 ⚡ LITE — для повседневных задач и знакомства с сервисом
 
 🚀 PRO — для регулярной работы с AI-инструментами
@@ -414,6 +416,7 @@ ${getTariffIncludesText(type, plan, ru)}
         ),
         subTypeToText: {
             FREE: 'Бесплатный',
+            START: '🌱 START',
             LITE: '⚡ LITE',
             PRO: '🚀 PRO',
             BUSINESS: '👑 BUSINESS',
@@ -432,6 +435,7 @@ ${getTariffIncludesText(type, plan, ru)}
     tools: {
         labels: {
             [AiToolId.GPT]: 'GPT',
+            [AiToolId.GPT_LITE]: 'GPT Lite',
             [AiToolId.CLAUDE_SONNET]: 'Claude Sonnet',
             [AiToolId.GPT_IMAGES]: 'Sora',
             [AiToolId.FLUX]: 'Flux',
@@ -454,6 +458,7 @@ ${getTariffIncludesText(type, plan, ru)}
         },
         instructions: {
             [AiToolId.GPT]: 'Отправьте текст, фото, файл или видео.',
+            [AiToolId.GPT_LITE]: 'Отправьте текст, фото или файл.',
             [AiToolId.CLAUDE_SONNET]: 'Отправьте текст, фото или файл.',
             [AiToolId.GPT_IMAGES]:
                 'Опишите задачу и при желании добавьте референсы (до 10 изображений). Чем точнее вы укажете роль каждого изображения, тем предсказуемее будет результат.',
