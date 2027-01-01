@@ -347,13 +347,14 @@ const RU: Partial<Record<AiToolId, string>> = {
 3. Запусти генерацию.`,
 
     [AiToolId.VIDEO_TO_AUDIO]: `🔊 Озвучка к видео
-Добавляет озвучку к ролику без нормальной аудиодорожки.
+Переводит речь в видео или аудио на другой язык — дубляж тем же голосом.
 
-- 🎬 Загружаешь видео — модель делает подходящую озвучку или звуковой слой
-- 🌍 Можно указать язык (или оставить русский)
+- 🎬 Загружаешь ролик, где кто-то говорит
+- 🌍 Указываешь язык (по умолчанию русский): en, «на английском», es, de…
+- ⚠️ Нужен ролик с голосом. Беззвучное видео озвучить не получится — звуки и эффекты делай в «Генерации звуков»
 
 Как пользоваться
-1. Загрузи видео.
+1. Загрузи видео или аудио с речью.
 2. При желании укажи язык.
 3. Запусти генерацию.`,
 
@@ -685,13 +686,14 @@ How to use
 3. Run generation.`,
 
     [AiToolId.VIDEO_TO_AUDIO]: `🔊 Video Voice-over
-Adds voice-over to a clip without a proper audio track.
+Translates speech in a video or audio file into another language, keeping the same voice.
 
-- 🎬 Upload a video — the model creates suitable voice-over or a sound layer
-- 🌍 You can specify a language (or leave Russian)
+- 🎬 Upload a clip where someone speaks
+- 🌍 Specify a language (Russian by default): en, "in English", es, de…
+- ⚠️ The clip needs a voice. A silent video cannot be voiced — make sounds and effects in Sound Generation
 
 How to use
-1. Upload a video.
+1. Upload a video or audio file with speech.
 2. Optionally specify a language.
 3. Run generation.`,
 

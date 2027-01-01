@@ -391,6 +391,13 @@ const KNOWN_INPUT_PROBLEMS: Array<{ pattern: RegExp; ru: string; en: string }> =
             en: 'The image is too large. Reduce it and try again.',
         },
         {
+            // ElevenLabs dubbing ("Озвучка к видео") on a clip with no speech.
+            pattern:
+                /(?:couldn'?t|could not) extract audio|Не удалось извлечь речь/i,
+            ru: 'В этом видео нет голоса, поэтому ElevenLabs не смог его обработать. «Озвучка к видео» переводит речь из ролика на другой язык, а не добавляет звук к беззвучному видео.\n\nЧто сделать: загрузите видео или аудио, где кто-то говорит. Если нужен звук для ролика без звука, создайте его в «Генерации звуков».',
+            en: 'This video has no voice, so ElevenLabs could not process it. Video Dubbing translates speech in a clip into another language; it does not add sound to a silent video.\n\nWhat to do: upload a video or audio file where someone speaks. If you need sound for a silent clip, create it in Sound Generation.',
+        },
+        {
             pattern: /corrupt_input|unsupported_format|invalid_file_type/i,
             ru: 'Не удалось прочитать вложение. Сохраните его заново как JPEG, PNG, MP4 или MP3 и прикрепите ещё раз.',
             en: 'Could not read the attachment. Save it again as JPEG, PNG, MP4 or MP3 and attach it once more.',

@@ -285,10 +285,11 @@ export class ElevenLabsProvider {
         if (status === 'failed') {
             return {
                 status,
-                errorMessage: this.localizeDubbingError(
+                // Raw text on purpose: bot-error.mapper turns it into a user tip
+                // and the error alert keeps the provider's original wording.
+                errorMessage:
                     response.error ??
-                        'Не удалось выполнить дубляж — сбой на стороне провайдера.',
-                ),
+                    'Не удалось выполнить дубляж — сбой на стороне провайдера.',
             };
         }
 
@@ -765,21 +766,6 @@ export class ElevenLabsProvider {
             default:
                 return mime || 'application/octet-stream';
         }
-    }
-
-    private localizeDubbingError(message: string): string {
-        const lower = message.toLowerCase();
-        if (
-            lower.includes("couldn't extract audio") ||
-            lower.includes('could not extract audio') ||
-            lower.includes('extract audio')
-        ) {
-            return (
-                'Не удалось извлечь речь из файла. Для озвучки нужно видео/аудио ' +
-                'с голосом (не беззвучный ролик). Попробуйте другой файл.'
-            );
-        }
-        return message;
     }
 
     private resolveTargetLang(prompt?: string): string {
