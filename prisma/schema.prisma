@@ -56,20 +56,20 @@ enum AdminRole {
 }
 
 model Admin {
-  id        String   @id @default(uuid())
+  id          String    @id @default(uuid())
   /// Unused: CRM login is by emailed code only (since 2026-12-26)
-  password  String?  @unique
-  email     String?  @unique
-  name      String?
+  password    String?   @unique
+  email       String?   @unique
+  name        String?
   /// 256px photo as a data URL
-  avatar    String?
-  role      AdminRole @default(SUPPORT)
-  isActive  Boolean  @default(true)
+  avatar      String?
+  role        AdminRole @default(SUPPORT)
+  isActive    Boolean   @default(true)
   lastLoginAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  auditLogs AdminAuditLog[]
+  auditLogs       AdminAuditLog[]
   supportMessages SupportMessage[]
   loginChallenges AdminLoginChallenge[]
 
@@ -122,9 +122,9 @@ enum SupportStatus {
 
 /// A conversation with support: from the bot or from the form on the site.
 model SupportTicket {
-  id         String        @id @default(uuid())
+  id         String           @id @default(uuid())
   source     SupportSource
-  status     SupportStatus @default(WAITING)
+  status     SupportStatus    @default(WAITING)
   /// Bot tickets are answered here.
   telegramId String?
   /// Site tickets are answered here.
@@ -132,9 +132,9 @@ model SupportTicket {
   name       String?
   /// Typed by hand on the site, so it proves nothing.
   username   String?
-  createdAt  DateTime      @default(now())
+  createdAt  DateTime         @default(now())
   /// The last message, by either side.
-  updatedAt  DateTime      @default(now())
+  updatedAt  DateTime         @default(now())
   messages   SupportMessage[]
 
   @@index([status, updatedAt])
@@ -157,45 +157,45 @@ model SupportMessage {
 }
 
 model User {
-  id        String   @id @default(uuid())
+  id String @id @default(uuid())
 
-  telegramId String   @unique
+  telegramId       String    @unique
   telegramUsername String?
-  lastActivityAt DateTime?
+  lastActivityAt   DateTime?
 
-  subscribeType SubscribeType @default(NOT_SUBSCRIBED)
+  subscribeType        SubscribeType  @default(NOT_SUBSCRIBED)
   lastSubscriptionType SubscribeType?
-  subscribePlan SubscribePlan?
+  subscribePlan        SubscribePlan?
   subscriptionStartsAt DateTime?
-  subscriptionEndsAt DateTime?
-  lastTokenIssueAt DateTime? 
-  useFreeSub Boolean @default(false)
-  isSubscriptionActive Boolean @default(false)
+  subscriptionEndsAt   DateTime?
+  lastTokenIssueAt     DateTime?
+  useFreeSub           Boolean        @default(false)
+  isSubscriptionActive Boolean        @default(false)
 
-  tokenLeft Int @default(0)
-  email String?
-  language UserLanguage @default(RU)
-  hasCompletedOnboarding Boolean @default(false)
+  tokenLeft              Int          @default(0)
+  email                  String?
+  language               UserLanguage @default(RU)
+  hasCompletedOnboarding Boolean      @default(false)
   /// Auto-redirect to a similar-priced model on provider failure (image/video).
-  autoModelFailover Boolean @default(true)
+  autoModelFailover      Boolean      @default(true)
   /// Pressed «Не присылать напоминания»: no trial and come-back reminders.
-  remindersOff Boolean @default(false)
+  remindersOff           Boolean      @default(false)
   /// Last successful token charge; the token balance check looks at it.
-  lastSpentAt DateTime?
+  lastSpentAt            DateTime?
 
   nextSubscription NextSubscriptionOfUser?
   aiGenerationJobs AiGenerationJob[]
-  payments Payment[]
+  payments         Payment[]
   gptConversations GptConversation[]
-  aiToolSettings UserAiToolSettings[]
-  savedPrompts SavedPrompt[]
-  savedVoices  SavedVoice[]
-  tokenGrants  TokenGrant[]
+  aiToolSettings   UserAiToolSettings[]
+  savedPrompts     SavedPrompt[]
+  savedVoices      SavedVoice[]
+  tokenGrants      TokenGrant[]
   /// Discount code entered but not yet spent on a payment.
-  promoId      String?
-  promo        PromoCode? @relation(fields: [promoId], references: [id])
+  promoId          String?
+  promo            PromoCode?              @relation(fields: [promoId], references: [id])
   promoRedemptions PromoRedemption[]
-  ageConsent   AgeConsent?
+  ageConsent       AgeConsent?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -292,36 +292,36 @@ model UserAiToolSettings {
 }
 
 model Payment {
-  id                       String          @id @default(uuid())
-  userId                   String
-  user                     User            @relation(fields: [userId], references: [id])
-  provider                 PaymentProvider
-  cryptoPayInvoiceId       BigInt?         @unique
-  antilopayPaymentId       String?         @unique
-  antilopayCheckoutUrl     String?
-  telegramPaymentChargeId  String?         @unique
-  shkeeperInvoiceId        String?         @unique
-  shkeeperNetwork          String?
-  shkeeperAddress          String?
-  shkeeperAmountCrypto     String?
-  shkeeperReceivedCrypto   String?
-  antilopayLastCheckedAt   DateTime?
-  shkeeperLastCheckedAt    DateTime?
-  orderId                  String          @unique
-  subscribeType            SubscribeType
-  subscribePlan            SubscribePlan
-  amountUsd                String?
-  amountRub                String?
-  receiptEmail             String?
-  amountStars              Int?
-  status                   PaymentStatus   @default(PENDING)
-  paidAt                   DateTime?
+  id                      String          @id @default(uuid())
+  userId                  String
+  user                    User            @relation(fields: [userId], references: [id])
+  provider                PaymentProvider
+  cryptoPayInvoiceId      BigInt?         @unique
+  antilopayPaymentId      String?         @unique
+  antilopayCheckoutUrl    String?
+  telegramPaymentChargeId String?         @unique
+  shkeeperInvoiceId       String?         @unique
+  shkeeperNetwork         String?
+  shkeeperAddress         String?
+  shkeeperAmountCrypto    String?
+  shkeeperReceivedCrypto  String?
+  antilopayLastCheckedAt  DateTime?
+  shkeeperLastCheckedAt   DateTime?
+  orderId                 String          @unique
+  subscribeType           SubscribeType
+  subscribePlan           SubscribePlan
+  amountUsd               String?
+  amountRub               String?
+  receiptEmail            String?
+  amountStars             Int?
+  status                  PaymentStatus   @default(PENDING)
+  paidAt                  DateTime?
   /// Cleared out of the CRM and its statistics; ignored once PAID.
-  hiddenAt                 DateTime?
+  hiddenAt                DateTime?
   /// Discount already included in the amount.
-  promoId                  String?
-  promo                    PromoCode?      @relation(fields: [promoId], references: [id])
-  createdAt                DateTime        @default(now())
+  promoId                 String?
+  promo                   PromoCode?      @relation(fields: [promoId], references: [id])
+  createdAt               DateTime        @default(now())
 
   @@index([provider, status, shkeeperLastCheckedAt, createdAt])
   @@map("payments")
@@ -330,10 +330,10 @@ model Payment {
 model NextSubscriptionOfUser {
   id String @id @default(uuid())
 
-  user User @relation(fields: [userId], references: [id])
-  userId String @unique
-  subType SubscribeType
-  subPlan SubscribePlan
+  user               User          @relation(fields: [userId], references: [id])
+  userId             String        @unique
+  subType            SubscribeType
+  subPlan            SubscribePlan
   subscriptionEndsAt DateTime
 
   createdAt DateTime @default(now())
@@ -343,44 +343,44 @@ model NextSubscriptionOfUser {
 }
 
 model AiGenerationJob {
-  id            String    @id @default(uuid())
-  userId        String
-  toolId        String
-  providerJobId String?
-  status        JobStatus @default(PENDING)
-  tokenCost     Int
-  inputJson     Json
-  resultUrl     String?
+  id                   String    @id @default(uuid())
+  userId               String
+  toolId               String
+  providerJobId        String?
+  status               JobStatus @default(PENDING)
+  tokenCost            Int
+  inputJson            Json
+  resultUrl            String?
   /// Multi-output payload (MJ grid / Suno tracks) for mini-app + follow-up actions.
-  resultJson    Json?
-  errorMessage  String?
+  resultJson           Json?
+  errorMessage         String?
   /// Provider's own error text, for the CRM only (never shown to users).
-  rawError      String?
+  rawError             String?
   /// Set when the team reviewed the failure: hidden from CRM lists and counters.
-  errorResolvedAt DateTime?
-  pollAttempts  Int       @default(0)
-  pollErrorCount Int      @default(0)
-  lastPolledAt  DateTime?
-  staleReminderSent Boolean @default(false)
+  errorResolvedAt      DateTime?
+  pollAttempts         Int       @default(0)
+  pollErrorCount       Int       @default(0)
+  lastPolledAt         DateTime?
+  staleReminderSent    Boolean   @default(false)
   /// Silent provider resubmits when the upstream queue is full (capacity errors).
-  providerRetryCount Int       @default(0)
-  providerRetryAt    DateTime?
+  providerRetryCount   Int       @default(0)
+  providerRetryAt      DateTime?
   /// When false (mini-app), skip Telegram delivery of result / completion text.
-  notifyTelegram Boolean  @default(true)
+  notifyTelegram       Boolean   @default(true)
   /// Telegram id of the "generation started" message, deleted once the result is delivered.
-  statusMessageId Int?
+  statusMessageId      Int?
   /// Client-side chat session id (mini-app); groups generations into separate chats.
-  sessionId     String?
+  sessionId            String?
   /// User-facing notice when the job was redirected to another model.
-  failoverNotice String?
+  failoverNotice       String?
   /// Original tool before auto-failover chain started.
-  failoverFromToolId String?
+  failoverFromToolId   String?
   /// Tool ids already tried in the failover chain (including the original).
   failoverTriedToolIds Json?
   /// Denormalized prompt for history list — avoids reading huge inputJson.
-  prompt        String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  prompt               String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id])
 
@@ -391,13 +391,13 @@ model AiGenerationJob {
 }
 
 model GptConversation {
-  id        String   @id @default(uuid())
+  id        String       @id @default(uuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id])
-  toolId    String   @default("gpt")
+  user      User         @relation(fields: [userId], references: [id])
+  toolId    String       @default("gpt")
   title     String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
   messages  GptMessage[]
 
   @@index([userId, toolId, updatedAt])
@@ -446,6 +446,7 @@ model SavedVoice {
   @@index([userId, createdAt])
   @@map("saved_voices")
 }
+
 /// Tariffs edited in the CRM: a single row, see src/common/tariffs.
 model TariffSettings {
   id        String   @id
@@ -491,4 +492,39 @@ model BotNotification {
 
   @@index([telegramId, createdAt])
   @@map("bot_notifications")
+}
+
+/// Site traffic of endora-ai.com per Moscow day: totals only, kept for good.
+model SiteTrafficDay {
+  /// YYYY-MM-DD, Moscow time.
+  day       String   @id
+  visitors  Int      @default(0)
+  visits    Int      @default(0)
+  pageViews Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@map("site_traffic_days")
+}
+
+/// Today's anonymous visitor keys: sha256(daily salt + IP + browser). Neither
+/// the IP nor the salt can be recovered; rows go away after two days.
+model SiteVisitor {
+  day        String
+  hash       String
+  lastSeenAt DateTime
+  pageViews  Int      @default(1)
+  /// The last page view started a new visit (internal to the counter).
+  newVisit   Boolean  @default(true)
+
+  @@id([day, hash])
+  @@map("site_visitors")
+}
+
+/// Random salt of one day. Deleted the next day, after which old keys can't be
+/// matched to anyone.
+model SiteSalt {
+  day  String @id
+  salt String
+
+  @@map("site_salts")
 }

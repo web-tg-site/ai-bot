@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { UnauthorizedException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { ExecutionContext } from '@nestjs/common';
-import { dayIncome, isPaidSub } from './hub-stats.service';
+import { dayIncome, isPaidSub, siteDay } from './hub-stats.service';
+import { isHuman } from './site-traffic.service';
 import { parseUsdRate } from './cbr-rates.service';
 import { HubGuard } from './hub.guard';
 
@@ -80,5 +81,41 @@ describe('HubGuard', () => {
         expect(() =>
             guard(undefined).canActivate(ctx(`Bearer ${key}`)),
         ).toThrow(UnauthorizedException);
+    });
+});
+
+describe('siteDay', () => {
+    it('is null before the counter started, 0 after', () => {
+        expect(siteDay('2026-12-29', null)).toEqual({
+            visitors: null,
+            visits: null,
+            pageViews: null,
+        });
+        expect(siteDay('2026-12-29', '2026-12-30').visitors).toBeNull();
+        expect(siteDay('2026-12-31', '2026-12-30')).toEqual({
+            visitors: 0,
+            visits: 0,
+            pageViews: 0,
+        });
+        expect(
+            siteDay('2026-12-30', '2026-12-30', {
+                visitors: 3,
+                visits: 4,
+                pageViews: 9,
+            }).pageViews,
+        ).toBe(9);
+    });
+});
+
+describe('isHuman', () => {
+    it('keeps browsers, drops bots and scripts', () => {
+        const chrome =
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+        expect(isHuman(chrome)).toBe(true);
+        expect(isHuman('Mozilla/5.0 (compatible; Googlebot/2.1)')).toBe(false);
+        expect(isHuman('TelegramBot (like TwitterBot)')).toBe(false);
+        expect(isHuman('curl/8.5.0')).toBe(false);
+        expect(isHuman(chrome.replace('Chrome', 'HeadlessChrome'))).toBe(false);
+        expect(isHuman(undefined)).toBe(false);
     });
 });
