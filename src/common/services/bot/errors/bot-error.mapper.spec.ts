@@ -193,6 +193,17 @@ describe('bot-error.mapper', () => {
             expect(isFailoverEligibleError(raw)).toBe(false);
         });
 
+        it('explains ElevenLabs dubbing on a clip without speech', () => {
+            const raw =
+                "Couldn't extract audio from the uploaded file. | input_invalid";
+            const text = toUserFacingError(raw, ru);
+            expect(text).toMatch(/нет голоса/i);
+            expect(text).toMatch(/Генерации звуков/);
+            expect(toUserFacingError(raw, en)).toMatch(/has no voice/i);
+            expect(isUserInputValidationError(raw)).toBe(true);
+            expect(isFailoverEligibleError(raw)).toBe(false);
+        });
+
         it('localizes Kling Motion decode failures', () => {
             const raw = 'Kling: The input was rejected, Decode video failed.';
             expect(toUserFacingError(raw, ru)).toMatch(
