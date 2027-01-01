@@ -5,6 +5,7 @@ import { ru } from './locales/ru';
 import { en } from './locales/en';
 import { AiToolId } from '@/common/services/ai/types';
 import { getEditorGuideText } from '@/common/config/editor-guides';
+import { codeAttachmentTags } from './format';
 
 export * from './types';
 export * from './format';
@@ -39,10 +40,10 @@ export function getToolInstruction(
     language?: UserLanguage | null,
 ): string {
     const locale = language === UserLanguage.EN ? 'en-US' : 'ru-RU';
-    return (
+    const text =
         getEditorGuideText(toolId, locale) ??
-        getI18n(language).tools.instructions[toolId]
-    );
+        getI18n(language).tools.instructions[toolId];
+    return text ? codeAttachmentTags(text) : text;
 }
 
 export function getAllToolLabels(toolId: AiToolId): string[] {

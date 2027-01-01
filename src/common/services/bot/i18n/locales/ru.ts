@@ -546,7 +546,7 @@ ${getTariffIncludesText(type, plan, ru)}
     },
     imageTool: {
         promptHint:
-            'Опишите задачу. Ссылаться на референсы можно тегами @image1, @video1, @file1.',
+            'Опишите задачу. Ссылаться на референсы можно тегами <code>@image1</code>, <code>@video1</code>, <code>@file1</code>.',
         refAdded: (count, max) => `✅ Референс добавлен: ${count}/${max}`,
         refDeleteButton: '🗑 Удалить',
         refDeleted: '🗑 Референс удалён',
@@ -632,7 +632,7 @@ ${getTariffIncludesText(type, plan, ru)}
     },
     videoTool: {
         promptHint:
-            'Опишите сцену и движение камеры. Ссылаться на референсы можно тегами @image1, @video1, @file1.',
+            'Опишите сцену и движение камеры. Ссылаться на референсы можно тегами <code>@image1</code>, <code>@video1</code>, <code>@file1</code>.',
         refAdded: (count, max) => `✅ Референс добавлен: ${count}/${max}`,
         refDeleteButton: '🗑 Удалить',
         refDeleted: '🗑 Референс удалён',

@@ -545,7 +545,7 @@ Or write to us: ${SUPPORT_EMAIL}`,
     },
     imageTool: {
         promptHint:
-            'Describe the task. You can address references with @image1, @video1, @file1 tags.',
+            'Describe the task. You can address references with <code>@image1</code>, <code>@video1</code>, <code>@file1</code> tags.',
         refAdded: (count, max) => `✅ Reference added: ${count}/${max}`,
         refDeleteButton: '🗑 Delete',
         refDeleted: '🗑 Reference removed',
@@ -627,7 +627,7 @@ Or write to us: ${SUPPORT_EMAIL}`,
     },
     videoTool: {
         promptHint:
-            'Describe the scene and camera movement. You can address references with @image1, @video1, @file1 tags.',
+            'Describe the scene and camera movement. You can address references with <code>@image1</code>, <code>@video1</code>, <code>@file1</code> tags.',
         refAdded: (count, max) => `✅ Reference added: ${count}/${max}`,
         refDeleteButton: '🗑 Delete',
         refDeleted: '🗑 Reference removed',
